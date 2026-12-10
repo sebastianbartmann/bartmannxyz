@@ -1,8 +1,8 @@
-/* Home page background: tiny pixel-art heads that rain from the top right to the bottom
-   left, driven by a gusty wind. The panels and the footer are obstacles: a head that hits
+/* Home page background: tiny pixel-art heads that rain straight down from the top, swayed
+   a little to either side by gusts. The panels and the footer are obstacles: a head that hits
    one either bursts into loose beard hairs or stays on the edge, rolling along the top to
-   the left corner or sliding down the right side, and is blown off at the end. The lee of
-   every panel gets only those few heads. Each head wears a random beard stage. It rains for everyone, also with prefers-reduced-motion set (Sebastian's
+   the nearer corner or sliding down the side it hit, and drops off at the end. The space
+   below every panel gets only those few heads. Each head wears a random beard stage. It rains for everyone, also with prefers-reduced-motion set (Sebastian's
    decision, 2026-11-15: the head is the point of the page). */
 (() => {
     const FRAMES = 11; // beard-0.png to beard-10.png
@@ -13,11 +13,10 @@
         { head: 21, speed: 0.8, alpha: 0.8, share: 0.45 },
         { head: 29, speed: 1.1, alpha: 1, share: 0.25 },
     ];
-    const WIND = 150; // px per second to the left, before gusts
-    const FALL = 165; // px per second downwards
-    const LEAN = -0.38; // radians; the head leans into the wind, the beard trails behind
+    const GUST = 45; // px per second of sideways drift at the peak of a gust, to either side
+    const FALL = 190; // px per second downwards
     const ROLL_CHANCE = 0.25; // share of the heads landing on a top edge that roll instead of burst
-    const SLIDE_CHANCE = 0.5; // share of the heads hitting a right edge that slide down it
+    const SLIDE_CHANCE = 0.5; // share of the heads hitting a side edge that slide down it
     const HAIR = ["#3b2219", "#5a3324", "#7a4a35", "#9a6247"];
     // Source frames are 512px wide; the head takes 50.8% of that and its centre sits at
     // 50% / 35.1% of the width.
@@ -46,7 +45,7 @@
     let sprites = []; // sprites[layer][frame] = { canvas, w, h, ax, ay } in CSS px
     let rects = [];
     let time = 0;
-    let wind = WIND;
+    let wind = 0; // px per second to the left; negative blows to the right
     let last = null;
     const heads = [];
     const hairs = [];
@@ -96,17 +95,17 @@
         h.frame = Math.floor(Math.random() * FRAMES);
         h.alpha = 1;
         h.on = null;
-        h.angle = LEAN;
+        h.angle = 0;
         h.vx = -wind * layer.speed * h.pace;
         h.vy = FALL * layer.speed * h.pace;
-        // Heads enter through the top and the right edge in proportion to the rain crossing each.
+        // Heads enter through the top and the windward side in proportion to the rain crossing each.
         const top = width * h.vy;
-        const right = height * -h.vx;
-        if (Math.random() < top / (top + right)) {
-            h.x = Math.random() * (width + margin);
+        const side = height * Math.abs(h.vx);
+        if (Math.random() < top / (top + side)) {
+            h.x = -margin + Math.random() * (width + 2 * margin);
             h.y = -margin;
         } else {
-            h.x = width + margin;
+            h.x = h.vx < 0 ? width + margin : -margin;
             h.y = Math.random() * height;
         }
     };
@@ -134,6 +133,7 @@
                 angle: 0,
                 spin: 0,
                 life: 0,
+                side: 1,
             };
             spawn(h);
             heads.push(h);
@@ -168,7 +168,7 @@
             h.vx *= 0.45;
             h.vy = -Math.abs(h.vy) * 0.35 - 50;
         } else {
-            h.vx = Math.abs(h.vx) * 0.4;
+            h.vx = nx * (Math.abs(h.vx) * 0.4 + 30);
             h.vy *= 0.4;
         }
     };
@@ -183,7 +183,7 @@
         h.angle = Math.atan2(Math.sin(h.angle), Math.cos(h.angle));
     };
 
-    // Moves a raining or falling head and resolves a hit on a top or right edge.
+    // Moves a raining or falling head and resolves a hit on a top or side edge.
     const travel = (h, dt) => {
         const pad = LAYERS[h.layer].head * 0.42;
         const nx = h.x + h.vx * dt;
@@ -197,19 +197,21 @@
                     h.state = "roll";
                     h.on = r.el;
                     h.life = 1.5 + Math.random() * 2;
-                    h.vx = -(80 + Math.random() * 40) * LAYERS[h.layer].speed;
+                    const toLeft = nx - r.left < r.right - nx;
+                    h.vx = (toLeft ? -1 : 1) * (80 + Math.random() * 40) * LAYERS[h.layer].speed;
                 } else {
                     burst(h, 0, -1);
                 }
-            } else if (h.x >= r.right + pad) {
-                h.x = r.right + pad;
+            } else if (h.x >= r.right + pad || h.x <= r.left - pad) {
+                h.side = h.x >= r.right + pad ? 1 : -1;
+                h.x = h.side > 0 ? r.right + pad : r.left - pad;
                 h.y = ny;
                 if (Math.random() < SLIDE_CHANCE) {
                     h.state = "slide";
                     h.on = r.el;
                     h.vy = (90 + Math.random() * 40) * LAYERS[h.layer].speed;
                 } else {
-                    burst(h, 1, 0);
+                    burst(h, h.side, 0);
                 }
             } else {
                 spawn(h); // the page scrolled or changed and a panel now covers this head
@@ -222,13 +224,14 @@
 
     const update = (dt) => {
         time += dt;
-        wind = WIND + (Math.sin(time * 0.71) * 0.5 + Math.sin(time * 1.73) * 0.25) * 70;
+        wind = (Math.sin(time * 0.71) * 0.65 + Math.sin(time * 1.73) * 0.35) * GUST;
         for (const h of heads) {
             const layer = LAYERS[h.layer];
             if (h.state === "rain") {
                 h.vx = -wind * layer.speed * h.pace;
                 h.vy = (FALL + Math.sin(time * 0.43) * 12) * layer.speed * h.pace;
-                const lean = LEAN + Math.sin(time * 2.1 + h.phase) * 0.14;
+                // The head leans the way it drifts, so the beard trails behind.
+                const lean = Math.atan2(h.vx, h.vy) + Math.sin(time * 2.1 + h.phase) * 0.14;
                 h.angle += (lean - h.angle) * Math.min(1, 6 * dt);
                 travel(h, dt);
             } else if (h.state === "roll") {
@@ -244,7 +247,7 @@
                     h.x += h.vx * dt;
                     h.y = r.top - pad;
                     h.angle += (h.vx * dt) / pad;
-                    if (h.x < r.left - pad * 0.4) release(h, h.vx, 0, h.vx / pad);
+                    if (h.x < r.left - pad * 0.4 || h.x > r.right + pad * 0.4) release(h, h.vx, 0, h.vx / pad);
                 }
             } else if (h.state === "slide") {
                 const r = rects.find((rect) => rect.el === h.on);
@@ -252,9 +255,9 @@
                 if (!r) {
                     spawn(h);
                 } else {
-                    h.x = r.right + pad;
+                    h.x = h.side > 0 ? r.right + pad : r.left - pad;
                     h.y += h.vy * dt;
-                    h.angle += (0.25 - h.angle) * Math.min(1, 6 * dt);
+                    h.angle += (0.25 * h.side - h.angle) * Math.min(1, 6 * dt);
                     if (h.y > r.bottom + pad * 0.4) release(h, 0, h.vy, 0);
                 }
             } else if (h.state === "fall") {
@@ -276,7 +279,7 @@
                 h.alpha = Math.max(0, h.life / 0.45);
                 if (h.life <= 0) spawn(h);
             }
-            if (h.x < -60 || h.y > height + 60) spawn(h);
+            if (h.x < -60 || h.x > width + 60 || h.y > height + 60) spawn(h);
         }
         for (let i = hairs.length - 1; i >= 0; i--) {
             const hair = hairs[i];

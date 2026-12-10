@@ -14,9 +14,9 @@ Personal site: FastAPI and Jinja templates, no build step.
 - All routes share the Jinja environment in `app/templating.py`.
 - Deployed by Coolify on the Hetzner host from `main`, using the `Dockerfile`.
 - Home page background: `app/static/scripts/rain.js` draws tiny pixel-art heads on a canvas
-  behind the sections. They rain from the top right to the bottom left; the panels and the
+  behind the sections. They rain straight down from the top, swayed by gusts; the panels and the
   footer are obstacles (`OBSTACLES` in the script), where a head bursts into beard hairs or
-  rolls off the left edge. Each head wears a random beard stage. Frames are
+  rolls or slides off the edge. Each head wears a random beard stage. Frames are
   `app/static/images/bartmann/beard-0.png` to `beard-10.png`: all 512px wide, head 50.8% of
   the width, head centre at 50% / 35.1% of the width (the script relies on this). Set
   `FRAMES` in the script when adding stages.
