@@ -29,11 +29,11 @@
         const center = width * .5;
         const baseSize = Math.min(148, width * .26, top * .78);
         const gap = controlsTop - bottom;
-        const trickSize = Math.min(baseSize * .93, gap * 1.32);
-        const closeSize = Math.min(344, width * .65, top * .91);
+        const trickSize = Math.min(baseSize * .68, gap * 1.12);
+        const closeSize = Math.min(322, width * .62, top * 1.22);
         const span = right - left;
-        const entryY = top * .5;
-        const underY = bottom + gap * .40;
+        const entryY = top * .79;
+        const underY = bottom + gap * .46;
         const drop = underY - entryY;
         const spinX = width * .61;
         const spinY = top * .49;
@@ -50,17 +50,15 @@
                 waypoint(3.35, width * .23, top * .66),
                 waypoint(4.85, spinX, spinY),
                 waypoint(6.10, spinX, spinY),
-                waypoint(7.50, center - span * .36, entryY),
-                // Dive across the lettering, carry speed through the bottom of
-                // the arc and climb past the camera before drifting away.
-                waypoint(8.75, center + span * .12, entryY, span * .42),
-                waypoint(9.22, center + span * .26, entryY + drop * .24, span * .14, drop * 1.1),
-                waypoint(9.72, center + span * .23, entryY + drop * .86, -span * .34, drop * .92),
-                waypoint(10.04, center + span * .07, underY, -span * .59),
-                waypoint(10.38, center - span * .10, underY - drop * .12, -span * .31, -drop * .94),
-                waypoint(10.77, center - span * .13, underY - drop * .69, span * .14, -drop * 1.53),
-                waypoint(11.22, center + span * .015, top * .48, span * .38),
-                waypoint(11.66, center + span * .12, top * .54),
+                waypoint(7.50, center - span * .32, mid),
+                // Fly toward the camera, pitch over, then sweep back under the name.
+                waypoint(8.85, center + span * .06, entryY, span * .24, drop * .22),
+                waypoint(9.38, center + span * .15, entryY + drop * .19, span * .09, drop * .64),
+                waypoint(9.86, center + span * .13, entryY + drop * .74, -span * .22, drop * 1.22),
+                waypoint(10.26, center, underY, -span * .37),
+                waypoint(10.58, center - span * .105, underY - drop * .16, -span * .22, -drop * 1.08),
+                waypoint(11.06, center - span * .14, entryY, span * .06, -drop * 1.54),
+                waypoint(11.72, center, top * .51),
                 waypoint(12.80, width * .26, top * .63),
                 waypoint(14.55, width * .45, mid + lift * .45),
                 waypoint(14.92, width * .47, mid, width * .06, -lift * 1.8),
@@ -135,12 +133,12 @@
         const cruiseYaw = Math.atan(drone.vx / 130);
         const spinYaw = TAU * ease(t, 5, 5.86);
         const yaw = cruiseYaw * cruise + spinYaw + Math.PI * .5 * flip
-            + matty * (2.03 - 2.12 * ease(t, 9.91, 11.15));
+            + matty * (.38 - .31 * ease(t, 7.64, 8.78) + .64 * ease(t, 8.88, 9.64)
+                - .78 * ease(t, 10.04, 11.48));
         // Coast through inverted, then feed throttle in with the nose high
         // to send the quad backwards. Slow the last quarter-turn for the catch.
-        const pitch = (.20 - .54 * ease(t, 10.1, 11.1)) * matty
-            + (Math.PI * 1.55 - .20) * ease(t, 8.80, 9.92)
-            + (Math.PI * .45 + .20) * ease(t, 9.69, 10.73) - TAU * ease(t, 19.74, 20.76);
+        const pitch = .13 * matty + (Math.PI * 1.55 - .13) * ease(t, 8.85, 9.97)
+            + Math.PI * .45 * ease(t, 9.86, 11.04) - TAU * ease(t, 19.74, 20.76);
         const pulse = (a, b, c, d) => ease(t, a, b) - ease(t, c, d);
         const thrust = .48 + .11 * matty - .51 * ease(t, 8.72, 9.03)
             + .84 * ease(t, 9.58, 10.21) - .33 * ease(t, 10.66, 11.45)
@@ -150,10 +148,12 @@
             + .48 * pulse(20.63, 20.78, 20.98, 21.2);
         const bank = (Math.atan(drone.vx / 700) * .55 + Math.sin(time * TAU / 3) * .035) * cruise
             - .29 * pulse(9.74, 10.28, 10.33, 10.91) + .17 * pulse(10.91, 11.46, 11.5, 12.2);
-        const size = flight.baseSize + (flight.trickSize - flight.baseSize)
-            * pulse(7.30, 8.86, 10.33, 11.13)
-            + (flight.closeSize - flight.baseSize) * pulse(10.39, 11.27, 11.3, 12.72);
-        drone.foreground = t > 8.4 && t < 12.65;
+        // Reverse depth only after inversion. Switch layers in the clear gap
+        // so the letters naturally occlude the return leg.
+        const size = flight.baseSize + (flight.closeSize - flight.baseSize)
+            * pulse(7.56, 8.94, 9.43, 10.09)
+            + (flight.trickSize - flight.baseSize) * pulse(9.43, 10.09, 11.04, 12.24);
+        drone.foreground = t > 7.5 && t < 10.26;
 
         const turn = 1 - Math.exp(-25 * dt);
         drone.yaw += angleDelta(yaw, drone.yaw) * turn;

@@ -20,7 +20,7 @@ Personal site: FastAPI and Jinja templates, no build step.
   denser, smaller Woodcut portraits with a yaw spin, Matty flip, axial roll and
   punch-out backflip. Random cruise speeds vary the timing between maneuvers.
   During the Matty flip the quad and contact sparks use a foreground canvas
-  for the dive, low pass and climb toward the viewer. Rain stays behind the name.
+  on approach, then pass under the name and climb behind it. Rain stays behind the name.
   `app/static/scripts/rain.js` runs the canvas animation, tracks
   the name for drone routing and the links for collisions, and pauses when the intro leaves the viewport.
   `quad.js` draws the micro FPV quad. `bartsim/portraits.py` interpolates three paintings
