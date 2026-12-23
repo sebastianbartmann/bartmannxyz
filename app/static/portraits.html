@@ -167,6 +167,11 @@
             .proof { grid-template: "detail" "plate" "sheet" / minmax(0, 1fr); }
             .looks { grid-template-columns: repeat(auto-fit, minmax(78px, 1fr)); }
         }
+        .angles { display:grid; grid-template-columns:repeat(3,1fr); margin:18px 0 42px; gap:8px; }
+        .angles a { display:grid; justify-items:center; align-items:start; overflow:hidden; background:var(--ui-panel); border:1px solid var(--ui-line); padding-block:12px; }
+        .angles img { width: min(150%, 512px); grid-area:1/1; }
+        .angles a { grid-template-columns:minmax(0,1fr); }
+        .compare { color:var(--ui-accent); display:inline-block; padding:8px 0; margin-right:16px; }
     </style>
 </head>
 <body>
@@ -177,8 +182,24 @@
         </div>
     </header>
     <main class="shell">
-        <p class="meta">BARTSIM / 11 ORIGINAL PORTRAITS</p>
-        <h1>Portrait proof sheet</h1>
+        <p class="meta">BARTSIM / NEW PORTRAITS</p>
+        <h1>Portrait angles</h1>
+        <a class="compare" href="/">Turning heads →</a>
+        <a class="compare" href="/?heads=original">Original rain →</a>
+        <div class="angles"></div>
+        <script>
+            for (const style of ['clean','full','braids']) {
+                ['Front','Three-quarter','Side'].forEach((view, i) => {
+                    const link = document.createElement('a');
+                    const img = new Image();
+                    img.src = link.href = `/static/images/bartmann/${style}-${i}.webp`;
+                    img.alt = `${view} view, ${style}`;
+                    link.append(img);
+                    document.querySelector('.angles').append(link);
+                });
+            }
+        </script>
+        <h2 id="originals">Original portraits</h2>
         <div class="proof">
             <section class="detail" aria-label="Selected look">
                 <div aria-live="polite" aria-atomic="true">

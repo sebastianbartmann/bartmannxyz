@@ -15,6 +15,7 @@ _versioned = [
     *sorted((STATIC_DIR / "scripts").glob("*.js")),
     *sorted((STATIC_DIR / "scripts").glob("*.wasm")),
     *sorted((STATIC_DIR / "images" / "bartmann").glob("*.png")),
+    *sorted((STATIC_DIR / "images" / "bartmann").glob("*.webp")),
 ]
 templates.env.globals["static_version"] = str(max(int(p.stat().st_mtime) for p in _versioned))
 templates.env.globals["current_year"] = lambda: date.today().year
