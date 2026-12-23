@@ -14,7 +14,7 @@ Personal site: FastAPI and Jinja templates, no build step.
 - All routes share the Jinja environment in `app/templating.py`.
 - Deployed by Coolify on the Hetzner host from `main`, using the `Dockerfile`.
 - The full-screen home intro keeps the shared light/dark palette with IBM Plex Mono
-  and Jersey 10 lettering. Compare the default rain at `/` to Downpour (`/?heads=tiny`),
+  and Jersey 10 lettering. Compare the default Freestyle at `/` to Downpour (`/?heads=tiny`),
   Woodcut (`/?heads=etch`) and FPV pilots (`/?heads=pilots`). Each preview loads just
   its own style script before `rain.js`. Freestyle (`/?heads=freestyle`) combines
   denser, smaller Woodcut portraits with a yaw spin, Matty flip, axial roll and

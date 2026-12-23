@@ -1,6 +1,6 @@
 /* Sepia relief print: the painting controls how much ink each cut leaves behind. */
 (() => {
-    const freestyle = new URLSearchParams(location.search).get("heads") === "freestyle";
+    const freestyle = document.querySelector(".flight").classList.contains("freestyle");
     const sheets = new WeakMap();
     const ink = [67, 39, 26];
     const paper = [249, 226, 180];

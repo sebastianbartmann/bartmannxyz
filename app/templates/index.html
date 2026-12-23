@@ -6,8 +6,10 @@
 
 {% include 'partials/header.html' %}
 
-{% set previews = {'tiny': 'Downpour', 'etch': 'Woodcut', 'freestyle': 'Freestyle', 'pilots': 'FPV pilots'} %}
 {% set heads = request.query_params.get('heads') %}
+{% if heads not in ['tiny', 'etch', 'original', 'pilots'] %}
+{% set heads = 'freestyle' %}
+{% endif %}
 <main id="main-content" class="home">
     <section class="flight{% if heads == 'freestyle' %} freestyle{% endif %}">
         <div class="rain" data-rain aria-hidden="true"></div>
@@ -22,13 +24,6 @@
     </section>
     <div id="about" class="page tool-page" tabindex="-1">
     {% include 'home/hero.html' %}
-    <nav class="preview-styles" aria-label="Preview artwork">
-        <a href="/"{% if not heads %} aria-current="page"{% endif %}>Current</a>
-        {% for key, label in previews.items() %}
-        <a href="/?heads={{ key }}"{% if heads == key %} aria-current="page"{% endif %}>{{ label }}</a>
-        {% endfor %}
-        <a href="/static/portraits.html">Portraits</a>
-    </nav>
     </div>
 </main>
 
@@ -38,7 +33,7 @@
 {% if heads == 'freestyle' %}
 <script src="/static/scripts/etch.js?v={{ static_version }}" defer></script>
 {% endif %}
-{% if heads in previews %}
+{% if heads != 'original' %}
 <script src="/static/scripts/{{ heads }}.js?v={{ static_version }}" defer></script>
 {% endif %}
 <script src="/static/scripts/rain.js?v={{ static_version }}" defer></script>
