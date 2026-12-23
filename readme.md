@@ -13,10 +13,11 @@ Personal site: FastAPI and Jinja templates, no build step.
   `favicon.ico`, `apple-touch-icon.png` in `app/static/`) is served from the root paths.
 - All routes share the Jinja environment in `app/templating.py`.
 - Deployed by Coolify on the Hetzner host from `main`, using the `Dockerfile`.
-- Home page background: `app/static/scripts/rain.js` runs the canvas animation, tracks panel
-  collisions and steers one FPV quad along a route based on the actual card positions.
-  `quad.js` draws the aircraft. `beard.js` builds nine views of each portrait selected by
-  `BEARDS` in `rain.js`. The PNGs in `app/static/images/bartmann/` are 512px wide; head
+- The full-screen home intro has three previews: `/?style=paper`, `/?style=night` and
+  `/?style=arcade` (default). `app/static/scripts/rain.js` runs the canvas animation, tracks
+  the name and link positions for collisions, and pauses when the intro leaves the viewport.
+  `quad.js` draws the micro FPV quad. `beard.js` supplies front-facing pixel portraits for
+  Night and Arcade. Paper uses unwarped PNGs in `app/static/images/bartmann/`, 512px wide; head
   width 50.8%, head centre at 50% / 35.1% of the width.
   `bartsim.wasm` supplies gusts, prop wash and flight response. The compiled module ships
   with the site; only changes to the Blood source in `bartsim/` require rebuilding it.

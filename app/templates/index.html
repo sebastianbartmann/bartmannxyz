@@ -6,9 +6,27 @@
 
 {% include 'partials/header.html' %}
 
-<main id="main-content" class="page tool-page home">
-    <div class="rain" data-rain aria-hidden="true"></div>
+{% set style = request.query_params.get('style') %}
+<main id="main-content" class="home" data-style="{{ style if style in ['paper', 'night', 'arcade'] else 'arcade' }}">
+    <section class="flight">
+        <div class="rain" data-rain aria-hidden="true"></div>
+        <h1 class="signature">Sebastian<br>Bartmann</h1>
+        <nav class="flight-links" aria-label="Explore">
+            <a href="/projects">Projects</a>
+            <a href="/blog">Writing</a>
+        </nav>
+        <a class="descend" href="#about" aria-label="Scroll to about me">
+            <svg width="26" height="32" viewBox="0 0 26 32" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M13 2v26M3 18l10 10 10-10"/></svg>
+        </a>
+    </section>
+    <div id="about" class="page tool-page" tabindex="-1">
     {% include 'home/hero.html' %}
+    <nav class="preview-styles" aria-label="Compare preview styles">
+        {% for key, label in [('paper', 'Paper'), ('night', 'Night flight'), ('arcade', 'Arcade')] %}
+        <a href="/?style={{ key }}">{{ label }}</a>
+        {% endfor %}
+    </nav>
+    </div>
 </main>
 
 {% include 'partials/footer.html' %}

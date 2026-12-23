@@ -1,13 +1,8 @@
-/* Home page background: tiny pixel-art heads that rain straight down from the top, swayed
-   a little to either side by gusts. The panels and the footer are obstacles: a head that hits
-   one either bursts into loose beard hairs or stays on the edge, rolling along the top to
-   the nearer corner or sliding down the side it hit, and drops off at the end. The space
-   below every panel gets only those few heads. Each head wears a random beard stage. It rains for everyone, also with prefers-reduced-motion set (Sebastian's
-   decision, 2026-11-15: the head is the point of the page). */
+/* Rain is confined to the first screen. Heads collide with the lettering and links.
+   The homepage animation runs for everyone (Sebastian's decision, 2026-11-15). */
 (() => {
     const BEARDS = [3, 5, 8];
-    const TURNS = 9;
-    const OBSTACLES = ".home .panel, .site-footer";
+    const OBSTACLES = ".signature, .flight-links, .descend";
     // Depth layers, far to near: head width in px, speed factor, opacity, share of all heads.
     const LAYERS = [
         { head: 19, speed: 0.6, alpha: 0.55, share: 0.3 },
@@ -17,7 +12,11 @@
     const FALL = 143;
     const ROLL_CHANCE = 0.25; // share of the heads landing on a top edge that roll instead of burst
     const SLIDE_CHANCE = 0.5; // share of the heads hitting a side edge that slide down it
-    const HAIR = ["#3b2219", "#5a3324", "#7a4a35", "#9a6247"];
+    const HAIR = {
+        paper: ["#3b2219", "#5a3324", "#7a4a35", "#9a6247"],
+        night: ["#b7ffe6", "#764bcc", "#c3b6fd", "#ede7ff"],
+        arcade: ["#172f69", "#ff7959", "#fff3ac", "#733734"],
+    };
     // Source frames are 512px wide; the head takes 50.8% of that and its centre sits at
     // 50% / 35.1% of the width.
     const SRC_WIDTH = 512;
@@ -26,6 +25,8 @@
 
     const host = document.querySelector("[data-rain]");
     if (!host) return;
+    const variant = host.closest(".home").dataset.style;
+    const pixels = variant !== "paper";
     const canvas = document.createElement("canvas");
     canvas.className = "rain__canvas";
     host.appendChild(canvas);
@@ -33,7 +34,7 @@
 
     const version = new URL(document.currentScript.src).search;
     const images = [];
-    for (const i of BEARDS) {
+    for (const i of pixels ? [] : BEARDS) {
         const img = new Image();
         img.src = `/static/images/bartmann/beard-${i}.png${version}`;
         images.push(img);
@@ -45,8 +46,7 @@
     let sprites = [];
     let motion;
     const drone = { x: 0, y: 0, vx: 0, vy: 0, yaw: 0, bank: 0, size: 0 };
-    const intro = document.querySelector(".home-intro");
-    const header = document.querySelector(".site-header");
+    const intro = document.querySelector(".signature");
     let rects = [];
     let time = 0;
     let wind = 0; // px per second to the left; negative blows to the right
@@ -84,11 +84,11 @@
 
     const readObstacles = () => {
         rects = [];
+        const origin = host.getBoundingClientRect();
         for (const el of document.querySelectorAll(OBSTACLES)) {
             const r = el.getBoundingClientRect();
-            if (r.width > 0 && r.height > 0 && r.bottom > -100 && r.top < height + 100) {
-                rects.push({ el, left: r.left, top: r.top, right: r.right, bottom: r.bottom });
-            }
+            rects.push({ el, left: r.left - origin.left - 10, top: r.top - origin.top - 12,
+                right: r.right - origin.left + 10, bottom: r.bottom - origin.top + 10 });
         }
     };
 
@@ -96,7 +96,7 @@
         const margin = 48;
         const layer = LAYERS[h.layer];
         h.state = "rain";
-        h.frame = Math.floor(Math.random() * images.length);
+        h.frame = Math.floor(Math.random() * (pixels ? 2 : images.length));
         h.alpha = 1;
         h.on = null;
         h.angle = 0;
@@ -120,18 +120,17 @@
         const nextDpr = Math.min(window.devicePixelRatio || 1, 2);
         if (nextDpr !== dpr || sprites.length === 0) {
             dpr = nextDpr;
-            sprites = LAYERS.map(() => images.map(() => []));
-            images.forEach((img, i) => {
-                for (let turn = 0; turn < TURNS; turn++) {
-                    const view = window.turnBeard(img, 1.5 * (turn / (TURNS - 1) - 0.5));
-                    LAYERS.forEach((layer, l) => sprites[l][i].push(shrink(view, layer.head)));
-                }
-            });
+            const faces = pixels ? [false, true].map(long => window.pixelBeard(variant, long)) : images;
+            sprites = LAYERS.map(({head}) => faces.map(img => {
+                if (!pixels) return shrink(img, head);
+                const w = Math.round(head * 1.12);
+                return { canvas: img, w, h: w * img.height / img.width, ax: w / 2, ay: w * .45 };
+            }));
         }
         canvas.width = Math.round(width * dpr);
         canvas.height = Math.round(height * dpr);
         // More heads on larger screens. Sorted far to near, so near heads are drawn on top.
-        const count = Math.min(100, Math.max(14, Math.round((width * height) / 22000)));
+        const count = Math.min(58, Math.max(8, Math.round((width * height) / 31000)));
         while (heads.length > count) heads.splice(Math.floor(Math.random() * heads.length), 1);
         while (heads.length < count) {
             const pick = Math.random();
@@ -163,7 +162,7 @@
                 life: 0.35 + Math.random() * 0.3,
                 size: LAYERS[h.layer].head / 12,
                 alpha: LAYERS[h.layer].alpha,
-                color: HAIR[Math.floor(Math.random() * HAIR.length)],
+                color: HAIR[variant][Math.floor(Math.random() * HAIR[variant].length)],
             });
         }
     };
@@ -232,21 +231,19 @@
         h.y = ny;
     };
 
-    // Cruise the open sky, then dive around the left edge and hover under the intro.
-    // Anchor the flight path to the actual page so it scrolls with the cards.
+    // Bank across the sky and dive beside the name when there's room.
     const fly = (dt) => {
-        const card = intro.getBoundingClientRect();
-        const sky = (header.getBoundingClientRect().bottom + card.top) / 2;
-        const size = Math.min(112, width * 0.22);
+        const card = rects[0];
+        const sky = card.top / 2;
+        const size = Math.min(154, width * 0.35, card.top * 0.92);
         const left = Math.max(size * 0.58, card.left / 2);
-        const floor = Math.min(height, rects.find(r => r.el.matches("footer"))?.top ?? height);
-        const dive = width > 800 && floor - card.bottom > size * 1.2;
-        const lower = (card.bottom + floor) / 2;
+        const dive = card.left > size * 1.2;
+        const lower = height * 0.81;
         const path = [
-            [0.24 * width, sky], [0.73 * width, sky - 6], [0.86 * width, sky + 8],
-            [0.58 * width, sky], [left, sky],
+            [0.5 * width, sky * 1.15], [0.78 * width, sky * .8], [0.3 * width, sky * 1.4],
+            [0.61 * width, sky * .68], [left, sky],
         ];
-        if (dive) path.push([left, lower], [card.left + card.width * 0.64, lower], [left, lower], [left, sky]);
+        if (dive) path.push([left, lower], [left, sky]);
         const beat = time / 2.25;
         const i = Math.floor(beat) % path.length;
         const [x, y] = path[i];
@@ -342,9 +339,9 @@
     const draw = () => {
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         ctx.clearRect(0, 0, width, height);
+        ctx.imageSmoothingEnabled = !pixels;
         for (const h of heads) {
-            const turn = Math.round((TURNS - 1) * (0.5 + 0.5 * Math.sin(time * 1.8 + h.phase)));
-            const s = sprites[h.layer][h.frame][turn];
+            const s = sprites[h.layer][h.frame];
             ctx.globalAlpha = LAYERS[h.layer].alpha * h.alpha;
             ctx.translate(h.x, h.y);
             ctx.rotate(h.angle);
@@ -360,22 +357,22 @@
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         }
         ctx.globalAlpha = 1;
-        window.drawQuad(ctx, drone.x, drone.y, drone.size, drone.yaw, drone.bank, time);
-        // Nothing shows through the see-through panels: a rolling head's beard ends at the edge.
+        window.drawQuad(ctx, drone.x, drone.y, drone.size, drone.yaw, drone.bank, time, variant);
+        // Keep lettering and links legible even as the sprites roll past.
         for (const r of rects) ctx.clearRect(r.left, r.top, r.right - r.left, r.bottom - r.top);
     };
 
+    let frame;
     const step = (now) => {
-        requestAnimationFrame(step);
+        frame = requestAnimationFrame(step);
         const dt = last === null ? 0 : Math.min(now - last, 50) / 1000;
         last = now;
-        readObstacles();
         update(dt);
         draw();
     };
 
     const engine = WebAssembly.instantiateStreaming(fetch(`/static/scripts/bartsim.wasm${version}`));
-    Promise.all([engine, ...images.map((img) => img.decode())]).then(([wasm]) => {
+    Promise.all([engine, document.fonts.ready, ...images.map((img) => img.decode())]).then(([wasm]) => {
         motion = wasm.instance.exports;
         resize();
         readObstacles();
@@ -383,11 +380,15 @@
         time = -10;
         for (let i = 0; i < 300; i++) update(1 / 30, true);
         time = 0;
-        drone.x = width * 0.24;
-        drone.y = (header.getBoundingClientRect().bottom + intro.getBoundingClientRect().top) / 2;
+        drone.x = width * 0.5;
+        drone.y = rects[0].top * .575;
         drone.vx = drone.vy = 0;
         hairs.length = 0;
-        window.addEventListener("resize", resize);
-        requestAnimationFrame(step);
+        new ResizeObserver(() => { resize(); readObstacles(); }).observe(host);
+        new ResizeObserver(readObstacles).observe(intro);
+        new IntersectionObserver(([entry]) => {
+            cancelAnimationFrame(frame);
+            if (entry.isIntersecting) { last = null; frame = requestAnimationFrame(step); }
+        }).observe(host);
     });
 })();
