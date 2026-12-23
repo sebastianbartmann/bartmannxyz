@@ -27,17 +27,17 @@
     let width = 0;
     let height = 0;
     let dpr = 1;
-    const portraits = BEARDS.map(stage => Array.from({length: original ? 1 : 3}, (_, view) => {
+    const portraits = BEARDS.map(stage => {
         const img = new Image();
-        const file = original ? `beard-${stage}.png` : `${stage}-${view}.webp`;
+        const file = original ? `beard-${stage}.png` : `turn-${stage}.webp`;
         img.src = `/static/images/bartmann/${file}${version}`;
         return img;
-    }));
-    const sprites = LAYERS.map(() => portraits.map(views => views.map(() => [])));
+    });
+    const sprites = LAYERS.map(() => portraits.map(() => []));
     // The originals share a 260px face width. Bend only the hair below the chin
     // before downsampling, keeping eyes, cheekbones and jaw rigid in every frame.
-    function portrait(layer, frame, view, sway) {
-        const source = portraits[frame][view];
+    function portrait(layer, frame, sway) {
+        const source = portraits[frame];
         let sheet = source;
         if (sway) {
             sheet = document.createElement("canvas");
@@ -104,7 +104,8 @@
         const layer = LAYERS[h.layer];
         h.state = "rain";
         h.frame = Math.floor(Math.random() * BEARDS.length);
-        h.length = (portraits[h.frame][0].height - 180) * layer.head / 260;
+        const image = portraits[h.frame];
+        h.length = layer.head * (original ? (image.height - 180) / 260 : (image.height / 5 - 67.5) / 97.5);
         h.alpha = 1;
         h.on = null;
         h.angle = 0;
@@ -343,17 +344,22 @@
         ctx.imageSmoothingEnabled = true;
         ctx.imageSmoothingQuality = "medium";
         for (const h of heads) {
-            // The two side poses are mirrored for left turns. Never warp a frontal face.
-            const turn = original ? 0 : Math.round(1.75 * Math.sin(time * 1.15 + h.phase));
-            const view = Math.abs(turn);
-            const sway = portraits[h.frame][0].height > 500 ? Math.round(4 * Math.sin(time * 3 + h.phase)) : 0;
-            const s = sprites[h.layer][h.frame][view][sway + 4] ??= portrait(h.layer, h.frame, view, sway);
-            const w = s.width / 2;
             ctx.globalAlpha = LAYERS[h.layer].alpha * h.alpha;
             ctx.translate(h.x, h.y);
             ctx.rotate(h.angle);
-            if (turn < 0) ctx.scale(-1, 1);
-            ctx.drawImage(s, -w / 2, -w * .351, w, s.height / 2);
+            if (original) {
+                const sway = portraits[h.frame].height > 500 ? Math.round(4 * Math.sin(time * 3 + h.phase)) : 0;
+                const s = sprites[h.layer][h.frame][sway + 4] ??= portrait(h.layer, h.frame, sway);
+                ctx.drawImage(s, -s.width / 4, -s.width * .1755, s.width / 2, s.height / 2);
+            } else {
+                // 13 columns × 5 rows, ordered left to right through the front view.
+                const s = portraits[h.frame];
+                const pose = 32 + Math.round(32 * Math.sin(time * 1.15 + h.phase));
+                const w = s.width / 13, height = s.height / 5;
+                const scale = LAYERS[h.layer].head / 97.5;
+                ctx.drawImage(s, (pose % 13) * w, Math.floor(pose / 13) * height, w, height,
+                    -w * scale / 2, -67.5 * scale, w * scale, height * scale);
+            }
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         }
         for (const hair of hairs) {
@@ -380,7 +386,7 @@
     };
 
     const engine = WebAssembly.instantiateStreaming(fetch(`/static/scripts/bartsim.wasm${version}`));
-    Promise.all([engine, document.fonts.ready, ...portraits.flat().map(img => img.decode())]).then(([wasm]) => {
+    Promise.all([engine, document.fonts.ready, ...portraits.map(img => img.decode())]).then(([wasm]) => {
         motion = wasm.instance.exports;
         resize();
         readObstacles();

@@ -17,9 +17,10 @@ Personal site: FastAPI and Jinja templates, no build step.
   and Jersey 10 lettering.
   `app/static/scripts/rain.js` runs the canvas animation, tracks
   the name and link positions for collisions, and pauses when the intro leaves the viewport.
-  `quad.js` draws the micro FPV quad. Rain uses three generated WebP views of each
-  portrait in `app/static/images/bartmann/`, mirrored for left turns. `/?heads=original`
-  uses the earlier PNG illustrations. Motion below the chin is separate. Review
+  `quad.js` draws the micro FPV quad. `bartsim/portraits.py` interpolates three paintings
+  per look into 65 poses in each `turn-*.webp` sprite sheet. Run the command in the script
+  header after editing the source art or landmarks. `/?heads=original` uses the earlier
+  PNG illustrations with separate motion below the chin. Review
   the full artwork set at `/static/portraits.html`. No source photographs are needed.
   `bartsim.wasm` supplies gusts, prop wash and flight response. The compiled module ships
   with the site; only changes to the Blood source in `bartsim/` require rebuilding it.
