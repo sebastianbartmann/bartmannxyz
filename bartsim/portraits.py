@@ -51,6 +51,35 @@ def warp(a, b, t, grid):
     return np.c_[kernel(grid, p), np.ones(len(grid)), grid] @ weights
 
 
+def align(left, right, t, grid):
+    """Match small features missed by the landmarks before combining the paintings."""
+    def gray(frame):
+        return cv2.cvtColor(frame, cv2.COLOR_BGRA2GRAY).astype(np.uint8)
+
+    def refine(src, dst, fraction):
+        flow = cv2.calcOpticalFlowFarneback(gray(src), gray(dst), None, .5, 3, 17, 4, 5, 1.2, 0)
+        flow = cv2.GaussianBlur(flow, (0, 0), 1.6).clip(-13, 13)
+        uv = grid - flow * fraction
+        return cv2.remap(src, uv, None, cv2.INTER_LINEAR)
+
+    a = refine(left, right, t)
+    b = refine(right, left, 1 - t)
+    # Keep one dominant texture except near the midpoint of the turn.
+    weight = t * t * (3 - 2 * t)
+    frame = cv2.addWeighted(a, 1 - weight, b, weight, 0)
+    # Interpolate the silhouette by distance, not opacity: separated contours
+    # would otherwise show a transparent copy of the other ear or braid.
+    def distance(image):
+        mask = (image[:, :, 3] >= 128).astype(np.uint8)
+        return cv2.distanceTransform(mask, cv2.DIST_L2, 5) - cv2.distanceTransform(1 - mask, cv2.DIST_L2, 5)
+
+    contour = (1 - t) * distance(a) + t * distance(b)
+    frame[:, :, :3] *= 255 / np.maximum(frame[:, :, 3:], 1)
+    frame[:, :, 3] = 255 * (contour > 0)
+    frame[contour <= 0] = 0
+    return frame
+
+
 def bake(style):
     points = np.array(POINTS, dtype=float)
     if style == "braids":
@@ -81,6 +110,7 @@ def bake(style):
         images.append(image)
     height = images[0].shape[0] // 2
     grid = np.mgrid[:height, :WIDTH][::-1].transpose(1, 2, 0).astype(np.float32)
+    local = grid.copy()
     grid[:, :, 0] += 48
     # Evaluate the smooth motion field on a coarse grid, then upsample the offsets.
     coarse = grid[2::4, 2::4].reshape(-1, 2)
@@ -101,11 +131,12 @@ def bake(style):
                 uv[:, :, 0] = 511 - uv[:, :, 0]
             return cv2.remap(images[index], uv, None, cv2.INTER_LINEAR)
 
-        frame = cv2.addWeighted(sample(i, -t), 1 - t, sample(i + 1, 1 - t), t, 0)
+        frame = align(sample(i, -t), sample(i + 1, 1 - t), t, local)
+        frame = cv2.resize(frame, (120, round(height * .75)), interpolation=cv2.INTER_AREA)
         frame[:, :, :3] *= 255 / np.maximum(frame[:, :, 3:], 1)
-        frame[:, :, 3] = (frame[:, :, 3] - 127) * 2.5 + 127
-        frame = cv2.resize(frame.clip(0,255).astype(np.uint8), (120, round(height * .75)), interpolation=cv2.INTER_AREA)
-        frames.append(frame)
+        frame = frame.clip(0, 255).astype(np.uint8)
+        # A transparent gutter keeps browser downsampling from reading adjacent poses.
+        frames.append(np.pad(frame, ((6, 6), (6, 6), (0, 0))))
     sheet = np.vstack([np.hstack(frames[i:i+13]) for i in range(0, len(frames), 13)])
     cv2.imwrite(str(ROOT / f"turn-{style}.webp"), sheet, [cv2.IMWRITE_WEBP_QUALITY, 83])
 

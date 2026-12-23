@@ -278,5 +278,6 @@
         ctx.imageSmoothingEnabled = false;
         ctx.drawImage(frame.sprite, x - width / 2, y - width / 2, width, width);
         ctx.restore();
+        return frame.image;
     };
 })();

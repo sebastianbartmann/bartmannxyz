@@ -18,7 +18,8 @@ Personal site: FastAPI and Jinja templates, no build step.
   `app/static/scripts/rain.js` runs the canvas animation, tracks
   the name and link positions for collisions, and pauses when the intro leaves the viewport.
   `quad.js` draws the micro FPV quad. `bartsim/portraits.py` interpolates three paintings
-  per look into 65 poses in each `turn-*.webp` sprite sheet. Run the command in the script
+  per look into 65 poses in each `turn-*.webp` sprite sheet. Keep the 6px transparent gutter
+  in sync with `rain.js`. Head and quad contact uses both sprites' alpha masks. Run the command in the script
   header after editing the source art or landmarks. `/?heads=original` uses the earlier
   PNG illustrations with separate motion below the chin. Review
   the full artwork set at `/static/portraits.html`. No source photographs are needed.

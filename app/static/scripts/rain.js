@@ -6,12 +6,13 @@
     const OBSTACLES = ".signature, .flight-links, .descend";
     // Depth layers, far to near: head width in px, speed factor, opacity, share of all heads.
     const LAYERS = [
-        { head: 27, speed: 0.6, alpha: 0.7, share: 0.3 },
-        { head: 41, speed: 0.8, alpha: 0.95, share: 0.45 },
-        { head: 58, speed: 1.1, alpha: 1, share: 0.25 },
+        { head: 20, speed: 0.6, share: 0.40 },
+        { head: 29, speed: 0.8, share: 0.42 },
+        { head: 38, speed: 1, share: 0.15 },
+        { head: 58, speed: 1.1, share: 0.03 },
     ];
     const FALL = 143;
-    const ROLL_CHANCE = 0.25; // share of the heads landing on a top edge that roll instead of burst
+    const GUTTER = 6; // transparent border around each baked pose
     const SLIDE_CHANCE = 0.5; // share of the heads hitting a side edge that slide down it
     const HAIR = ["#3b2219", "#5a3324", "#7a4a35", "#9a6247"];
 
@@ -71,6 +72,7 @@
     let last = null;
     const heads = [];
     const hairs = [];
+    const hits = [];
 
     // Let the nearest letter give a little when a head lands on the name.
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
@@ -101,11 +103,17 @@
 
     const spawn = (h) => {
         const margin = 48;
+        let pick = Math.random();
+        h.layer = 0;
+        while (h.layer < LAYERS.length - 1 && pick >= LAYERS[h.layer].share) {
+            pick -= LAYERS[h.layer].share;
+            h.layer++;
+        }
         const layer = LAYERS[h.layer];
         h.state = "rain";
         h.frame = Math.floor(Math.random() * BEARDS.length);
         const image = portraits[h.frame];
-        h.length = layer.head * (original ? (image.height - 180) / 260 : (image.height / 5 - 67.5) / 97.5);
+        h.length = layer.head * (original ? (image.height - 180) / 260 : (image.height / 5 - 2 * GUTTER - 67.5) / 97.5);
         h.alpha = 1;
         h.on = null;
         h.angle = 0;
@@ -129,25 +137,20 @@
         dpr = Math.min(window.devicePixelRatio || 1, 2);
         canvas.width = Math.round(width * dpr);
         canvas.height = Math.round(height * dpr);
-        // More heads on larger screens. Sorted far to near, so near heads are drawn on top.
+        // More heads on larger screens.
         const count = Math.min(58, Math.max(8, Math.round((width * height) / 31000)));
         while (heads.length > count) heads.splice(Math.floor(Math.random() * heads.length), 1);
         while (heads.length < count) {
-            const pick = Math.random();
-            const layer = pick < LAYERS[0].share ? 0 : pick < LAYERS[0].share + LAYERS[1].share ? 1 : 2;
             const h = {
-                layer,
                 pace: 0.85 + Math.random() * 0.3,
                 phase: Math.random() * Math.PI * 2,
                 angle: 0,
-                spin: 0,
                 life: 0,
                 side: 1,
             };
             spawn(h);
             heads.push(h);
         }
-        heads.sort((a, b) => a.layer - b.layer);
     };
 
     // Loose hairs fly off where a head hit an edge; more of them the longer the beard.
@@ -161,35 +164,25 @@
                 vy: ny * 70 - 30 - Math.random() * 90,
                 life: 0.35 + Math.random() * 0.3,
                 size: LAYERS[h.layer].head / 12,
-                alpha: LAYERS[h.layer].alpha,
+                alpha: 1,
                 color: HAIR[Math.floor(Math.random() * HAIR.length)],
             });
         }
     };
 
-    // The head bounces off the edge it hit, spins and fades.
+    // Settle at the edge without a rebound or tumble.
     const burst = (h, nx, ny) => {
         shed(h, nx, ny);
         h.state = "burst";
-        h.life = 0.45;
-        h.spin = (Math.random() < 0.5 ? -1 : 1) * (5 + Math.random() * 6);
-        if (ny) {
-            h.vx *= 0.45;
-            h.vy = -Math.abs(h.vy) * 0.35 - 50;
-        } else {
-            h.vx = nx * (Math.abs(h.vx) * 0.4 + 30);
-            h.vy *= 0.4;
-        }
+        h.life = 0.16;
     };
 
     // A head leaves the edge it was on; the wind picks it up again.
-    const release = (h, vx, vy, spin) => {
+    const release = (h, vx, vy) => {
         h.state = "fall";
         h.life = 0.9;
         h.vx = vx;
         h.vy = vy;
-        h.spin = spin;
-        h.angle = Math.atan2(Math.sin(h.angle), Math.cos(h.angle));
     };
 
     // Moves a raining or falling head and resolves a hit on a top or side edge.
@@ -204,15 +197,7 @@
                 if (r.el === intro) bump(nx);
                 h.x = nx;
                 h.y = r.top - chin;
-                if (h.length < LAYERS[h.layer].head && Math.random() < ROLL_CHANCE) {
-                    h.state = "roll";
-                    h.on = r.el;
-                    h.life = 1.5 + Math.random() * 2;
-                    const toLeft = nx - r.left < r.right - nx;
-                    h.vx = (toLeft ? -1 : 1) * (80 + Math.random() * 40) * LAYERS[h.layer].speed;
-                } else {
-                    burst(h, 0, -1);
-                }
+                burst(h, 0, -1);
             } else if (h.x >= r.right + pad || h.x <= r.left - pad) {
                 h.side = h.x >= r.right + pad ? 1 : -1;
                 h.x = h.side > 0 ? r.right + pad : r.left - pad;
@@ -271,27 +256,12 @@
             const layer = LAYERS[h.layer];
             if (h.state === "rain") {
                 h.vx = -motion.drift(time, h.phase * 0.35) * layer.speed * h.pace
-                    + motion.wash(h.x - drone.x, h.y - drone.y, drone.size * 1.2);
+                    + 0.45 * motion.wash(h.x - drone.x, h.y - drone.y, drone.size);
                 h.vy = (FALL + Math.sin(time * 0.43) * 12) * layer.speed * h.pace;
                 // The head leans the way it drifts, so the beard trails behind.
-                const lean = Math.atan2(h.vx, h.vy) + Math.sin(time * 2.1 + h.phase) * 0.14;
+                const lean = Math.atan2(h.vx, h.vy) * .55 + Math.sin(time * 2.1 + h.phase) * .08;
                 h.angle += (lean - h.angle) * Math.min(1, 6 * dt);
                 travel(h, dt);
-            } else if (h.state === "roll") {
-                const r = rects.find((rect) => rect.el === h.on);
-                const pad = layer.head * 0.42;
-                h.life -= dt;
-                if (!r) {
-                    spawn(h);
-                } else if (h.life <= 0) {
-                    h.y = r.top - pad;
-                    burst(h, 0, -1);
-                } else {
-                    h.x += h.vx * dt;
-                    h.y = r.top - pad;
-                    h.angle += (h.vx * dt) / pad;
-                    if (h.x < r.left - pad * 0.4 || h.x > r.right + pad * 0.4) release(h, h.vx, 0, h.vx / pad);
-                }
             } else if (h.state === "slide") {
                 const r = rects.find((rect) => rect.el === h.on);
                 const pad = layer.head * 0.42;
@@ -301,25 +271,20 @@
                     h.x = h.side > 0 ? r.right + pad : r.left - pad;
                     h.y += h.vy * dt;
                     h.angle += (0.25 * h.side - h.angle) * Math.min(1, 6 * dt);
-                    if (h.y > r.bottom + pad * 0.4) release(h, 0, h.vy, 0);
+                    if (h.y > r.bottom + pad * 0.4) release(h, 0, h.vy);
                 }
             } else if (h.state === "fall") {
                 // Back up to rain speed within a second, then it is rain again.
                 const pull = Math.min(1, 2.5 * dt);
                 h.vx += (-wind * layer.speed * h.pace - h.vx) * pull;
                 h.vy += (FALL * layer.speed * h.pace - h.vy) * pull;
-                h.spin *= 1 - pull;
-                h.angle += h.spin * dt;
+                h.angle *= 1 - pull;
                 h.life -= dt;
                 travel(h, dt);
                 if (h.state === "fall" && h.life <= 0) h.state = "rain";
             } else {
                 h.life -= dt;
-                h.vy += 900 * dt;
-                h.x += h.vx * dt;
-                h.y += h.vy * dt;
-                h.angle += h.spin * dt;
-                h.alpha = Math.max(0, h.life / 0.45);
+                h.alpha = Math.max(0, h.life / 0.16);
                 if (h.life <= 0) spawn(h);
             }
             if (h.x < -60 || h.x > width + 60 || h.y > height + 60) spawn(h);
@@ -338,28 +303,95 @@
         }
     };
 
+    // Read each sheet once, never the live canvas. Test actual painted pixels
+    // so the space between propellers and gaps in a braid count as misses.
+    const masks = new WeakMap();
+    function mask(image) {
+        if (!masks.has(image)) {
+            const buffer = document.createElement("canvas");
+            buffer.width = image.width;
+            buffer.height = image.height;
+            const c = buffer.getContext("2d");
+            c.drawImage(image, 0, 0);
+            const rgba = c.getImageData(0, 0, buffer.width, buffer.height).data;
+            const alpha = new Uint8Array(buffer.width * buffer.height);
+            for (let i = 0; i < alpha.length; i++) alpha[i] = rgba[i * 4 + 3];
+            masks.set(image, alpha);
+        }
+        return masks.get(image);
+    }
+
+    function contact(h, quad) {
+        const dx = h.x - drone.x, dy = h.y - drone.y;
+        const reach = drone.size / 2 + Math.max(h.length, LAYERS[h.layer].head);
+        if (h.state !== "rain" || Math.abs(dx) > reach || Math.abs(dy) > reach) return;
+        const { image, sx, sy, w, height, anchor, scale } = h.sprite;
+        const alpha = mask(image);
+        const cos = Math.cos(h.angle) / scale, sin = Math.sin(h.angle) / scale;
+        const unit = drone.size / quad.width;
+        for (let i = 3; i < quad.data.length; i += 4) {
+            if (quad.data[i] < 160) continue;
+            const pixel = i >> 2;
+            const x = (pixel % quad.width + .5) * unit - drone.size / 2;
+            const y = (Math.floor(pixel / quad.width) + .5) * unit - drone.size / 2;
+            const u = Math.floor((x - dx) * cos + (y - dy) * sin + w / 2);
+            const v = Math.floor((y - dy) * cos - (x - dx) * sin + anchor);
+            if (u < 0 || u >= w || v < 0 || v >= height || alpha[(sy + v) * image.width + sx + u] < 160) continue;
+            const side = Math.sign(dx || drone.vx) || 1;
+            hits.push({ x: drone.x + x, y: drone.y + y, start: time });
+            release(h, side * 225 + drone.vx * .35, dy < 0 ? 0 : h.vy);
+            drone.vy += dy < 0 ? 32 : -32;
+            return;
+        }
+    }
+
+    function drawHits() {
+        while (hits.length && time - hits[0].start >= .22) hits.shift();
+        for (const hit of hits) {
+            const t = (time - hit.start) / .22;
+            ctx.globalAlpha = 1 - t * t;
+            ctx.beginPath();
+            for (let i = 0; i < 6; i++) {
+                const a = i * Math.PI / 3 + .3;
+                const r = 2 + t * 13;
+                ctx.moveTo(hit.x + Math.cos(a) * r, hit.y + Math.sin(a) * r);
+                ctx.lineTo(hit.x + Math.cos(a) * (r + 6), hit.y + Math.sin(a) * (r + 6));
+            }
+            ctx.strokeStyle = "#713818";
+            ctx.lineWidth = 3;
+            ctx.stroke();
+            ctx.strokeStyle = "#ffcc75";
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+    }
+
     const draw = () => {
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         ctx.clearRect(0, 0, width, height);
         ctx.imageSmoothingEnabled = true;
         ctx.imageSmoothingQuality = "medium";
+        heads.sort((a, b) => a.layer - b.layer);
         for (const h of heads) {
-            ctx.globalAlpha = LAYERS[h.layer].alpha * h.alpha;
+            ctx.globalAlpha = h.alpha;
             ctx.translate(h.x, h.y);
             ctx.rotate(h.angle);
             if (original) {
                 const sway = portraits[h.frame].height > 500 ? Math.round(4 * Math.sin(time * 3 + h.phase)) : 0;
                 const s = sprites[h.layer][h.frame][sway + 4] ??= portrait(h.layer, h.frame, sway);
-                ctx.drawImage(s, -s.width / 4, -s.width * .1755, s.width / 2, s.height / 2);
+                h.sprite = { image: s, sx: 0, sy: 0, w: s.width, height: s.height, anchor: s.width * .351, scale: .5 };
             } else {
                 // 13 columns × 5 rows, ordered left to right through the front view.
                 const s = portraits[h.frame];
                 const pose = 32 + Math.round(32 * Math.sin(time * 1.15 + h.phase));
                 const w = s.width / 13, height = s.height / 5;
                 const scale = LAYERS[h.layer].head / 97.5;
-                ctx.drawImage(s, (pose % 13) * w, Math.floor(pose / 13) * height, w, height,
-                    -w * scale / 2, -67.5 * scale, w * scale, height * scale);
+                h.sprite = { image: s, sx: (pose % 13) * w, sy: Math.floor(pose / 13) * height,
+                    w, height, anchor: 67.5 + GUTTER, scale };
             }
+            const { image, sx, sy, w, height, anchor, scale } = h.sprite;
+            ctx.drawImage(image, sx, sy, w, height, -w * scale / 2, -anchor * scale, w * scale, height * scale);
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         }
         for (const hair of hairs) {
@@ -371,8 +403,10 @@
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         }
         ctx.globalAlpha = 1;
-        window.drawQuad(ctx, drone.x, drone.y, drone.size, drone.yaw, drone.bank, time, "paper");
-        // Keep lettering and links legible even as the sprites roll past.
+        const quad = window.drawQuad(ctx, drone.x, drone.y, drone.size, drone.yaw, drone.bank, time, "paper");
+        for (const h of heads) contact(h, quad);
+        drawHits();
+        // Keep lettering and links legible.
         for (const r of rects) ctx.clearRect(r.left, r.top, r.right - r.left, r.bottom - r.top);
     };
 
