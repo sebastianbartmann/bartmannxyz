@@ -16,7 +16,7 @@ Personal site: FastAPI and Jinja templates, no build step.
 - The full-screen home intro keeps the shared light/dark palette with IBM Plex Mono
   and Jersey 10 lettering.
   `app/static/scripts/rain.js` runs the canvas animation, tracks
-  the name and link positions for collisions, and pauses when the intro leaves the viewport.
+  the name for drone routing and the links for collisions, and pauses when the intro leaves the viewport.
   `quad.js` draws the micro FPV quad. `bartsim/portraits.py` interpolates three paintings
   per look into 65 poses in each `turn-*.webp` sprite sheet. Keep the 6px transparent gutter
   in sync with `rain.js`. Head and quad contact uses both sprites' alpha masks. Run the command in the script

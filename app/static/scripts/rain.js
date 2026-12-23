@@ -1,9 +1,9 @@
-/* Rain is confined to the first screen. Heads collide with the lettering and links.
+/* Rain is confined to the first screen. Heads pass behind the name and collide with links.
    The homepage animation runs for everyone (Sebastian's decision, 2026-11-15). */
 (() => {
     const original = new URLSearchParams(location.search).get("heads") === "original";
     const BEARDS = original ? [0, 1, 3, 5, 8] : ["clean", "full", "braids"];
-    const OBSTACLES = ".signature, .flight-links, .descend";
+    const OBSTACLES = ".flight-links, .descend";
     // Depth layers, far to near: head width in px, speed factor, opacity, share of all heads.
     const LAYERS = [
         { head: 20, speed: 0.6, share: 0.40 },
@@ -74,26 +74,13 @@
     const hairs = [];
     const hits = [];
 
-    // Let the nearest letter give a little when a head lands on the name.
-    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-    const name = intro.firstElementChild;
-    name.replaceChildren(...Array.from(name.textContent, char => {
-        const letter = document.createElement("i");
-        letter.textContent = char;
-        return letter;
-    }));
-    const bump = x => {
-        if (time <= 0 || reduced.matches || !name.childElementCount) return;
-        const index = Math.floor((x - intro.offsetLeft) / intro.offsetWidth * name.childElementCount);
-        name.children[index]?.animate([
-            { transform: "translateY(0)" }, { transform: "translateY(5px)", offset: .2 },
-            { transform: "translateY(-2px)", offset: .55 }, { transform: "translateY(0)" }
-        ], { duration: 330, easing: "ease-out" });
-    };
-
+    // The name guides the drone's route but never clips or stops the rain.
+    let headline;
     const readObstacles = () => {
         rects = [];
         const origin = host.getBoundingClientRect();
+        const title = intro.getBoundingClientRect();
+        headline = { left: title.left - origin.left - 10, top: title.top - origin.top - 12 };
         for (const el of document.querySelectorAll(OBSTACLES)) {
             const r = el.getBoundingClientRect();
             rects.push({ el, left: r.left - origin.left - 10, top: r.top - origin.top - 12,
@@ -194,7 +181,6 @@
         for (const r of rects) {
             if (nx < r.left - pad || nx > r.right + pad || ny < r.top - chin || ny > r.bottom + pad) continue;
             if (h.y <= r.top - pad && h.x >= r.left - pad && h.x <= r.right + pad) {
-                if (r.el === intro) bump(nx);
                 h.x = nx;
                 h.y = r.top - chin;
                 burst(h, 0, -1);
@@ -220,7 +206,7 @@
 
     // Bank across the sky and dive beside the name when there's room.
     const fly = (dt) => {
-        const card = rects[0];
+        const card = headline;
         const sky = card.top / 2;
         const size = Math.min(154, width * 0.35, card.top * 0.92);
         const left = Math.max(size * 0.58, card.left / 2);
@@ -406,7 +392,7 @@
         const quad = window.drawQuad(ctx, drone.x, drone.y, drone.size, drone.yaw, drone.bank, time, "paper");
         for (const h of heads) contact(h, quad);
         drawHits();
-        // Keep lettering and links legible.
+        // Keep the controls clear.
         for (const r of rects) ctx.clearRect(r.left, r.top, r.right - r.left, r.bottom - r.top);
     };
 
@@ -429,7 +415,7 @@
         for (let i = 0; i < 300; i++) update(1 / 30, true);
         time = 0;
         drone.x = width * 0.5;
-        drone.y = rects[0].top * .575;
+        drone.y = headline.top * .575;
         drone.vx = drone.vy = 0;
         hairs.length = 0;
         new ResizeObserver(() => { resize(); readObstacles(); }).observe(host);
