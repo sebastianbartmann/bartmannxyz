@@ -25,23 +25,16 @@
     const waypoint = (time, x, y, vx = 0, vy = 0) => ({ time, x, y, vx, vy });
 
     function plan(width, height, headline) {
-        const { right, top, bottom, controlsTop } = headline;
+        const { left, right, top, bottom, controlsTop } = headline;
         const center = width * .5;
         const baseSize = Math.min(148, width * .26, top * .78);
         const gap = controlsTop - bottom;
-        const compact = gap < 32;
-        const trickSize = compact ? baseSize * .82 : Math.min(baseSize * .84, gap * 1.32);
-        const clearance = trickSize * .5 + 2;
-
-        const farX = compact ? width * .69 : Math.min(width - clearance, right + clearance * 1.6);
-        const backX = compact ? farX - Math.min(width * .17, 146) : width * .21;
-        const runX = compact ? backX - Math.min(width * .07, 50) : width * .28;
-        const run = farX - runX;
-        const entryY = top * (compact ? .40 : .52);
-        const underY = compact ? Math.min(top - clearance, top * .75)
-            : bottom + gap * .44;
+        const trickSize = Math.min(baseSize * .93, gap * 1.32);
+        const closeSize = Math.min(344, width * .65, top * .91);
+        const span = right - left;
+        const entryY = top * .5;
+        const underY = bottom + gap * .40;
         const drop = underY - entryY;
-        const back = farX - backX;
         const spinX = width * .61;
         const spinY = top * .49;
         const lift = Math.min(top * .32, (top - baseSize) * .38);
@@ -50,20 +43,24 @@
         return {
             baseSize,
             trickSize,
+            closeSize,
             path: [
                 waypoint(0, center, top * .575),
                 waypoint(1.65, width * .77, top * .42),
                 waypoint(3.35, width * .23, top * .66),
                 waypoint(4.85, spinX, spinY),
                 waypoint(6.10, spinX, spinY),
-                waypoint(7.50, runX, entryY),
-                waypoint(8.75, farX - run * .21, entryY, run * .80),
-                waypoint(9.17, farX - run * .035, entryY + drop * .16, run * .23, drop * .88),
-                waypoint(9.53, farX, entryY + drop * .57, 0, drop * 1.20),
-                waypoint(9.90, farX - back * .045, entryY + drop * .90, -back * .27, drop * .58),
-                waypoint(10.24, farX - back * .24, underY, -back * .83),
-                waypoint(10.82, farX - back * .80, underY, -back * .72),
-                waypoint(11.25, backX, underY),
+                waypoint(7.50, center - span * .36, entryY),
+                // Dive across the lettering, carry speed through the bottom of
+                // the arc and climb past the camera before drifting away.
+                waypoint(8.75, center + span * .12, entryY, span * .42),
+                waypoint(9.22, center + span * .26, entryY + drop * .24, span * .14, drop * 1.1),
+                waypoint(9.72, center + span * .23, entryY + drop * .86, -span * .34, drop * .92),
+                waypoint(10.04, center + span * .07, underY, -span * .59),
+                waypoint(10.38, center - span * .10, underY - drop * .12, -span * .31, -drop * .94),
+                waypoint(10.77, center - span * .13, underY - drop * .69, span * .14, -drop * 1.53),
+                waypoint(11.22, center + span * .015, top * .48, span * .38),
+                waypoint(11.66, center + span * .12, top * .54),
                 waypoint(12.80, width * .26, top * .63),
                 waypoint(14.55, width * .45, mid + lift * .45),
                 waypoint(14.92, width * .47, mid, width * .06, -lift * 1.8),
@@ -137,11 +134,13 @@
         const cruise = 1 - flat - matty - roll - flip;
         const cruiseYaw = Math.atan(drone.vx / 130);
         const spinYaw = TAU * ease(t, 5, 5.86);
-        const yaw = cruiseYaw * cruise + spinYaw + Math.PI * .5 * (matty + flip);
+        const yaw = cruiseYaw * cruise + spinYaw + Math.PI * .5 * flip
+            + matty * (2.03 - 2.12 * ease(t, 9.91, 11.15));
         // Coast through inverted, then feed throttle in with the nose high
         // to send the quad backwards. Slow the last quarter-turn for the catch.
-        const pitch = .20 * matty + (Math.PI * 1.55 - .20) * ease(t, 8.80, 10)
-            + Math.PI * .45 * ease(t, 9.70, 11.20) - TAU * ease(t, 19.74, 20.76);
+        const pitch = (.20 - .54 * ease(t, 10.1, 11.1)) * matty
+            + (Math.PI * 1.55 - .20) * ease(t, 8.80, 9.92)
+            + (Math.PI * .45 + .20) * ease(t, 9.69, 10.73) - TAU * ease(t, 19.74, 20.76);
         const pulse = (a, b, c, d) => ease(t, a, b) - ease(t, c, d);
         const thrust = .48 + .11 * matty - .51 * ease(t, 8.72, 9.03)
             + .84 * ease(t, 9.58, 10.21) - .33 * ease(t, 10.66, 11.45)
@@ -149,9 +148,12 @@
             + .32 * pulse(15.62, 15.76, 15.94, 16.12)
             + .52 * pulse(19.28, 19.5, 19.62, 19.76) - .44 * pulse(19.62, 19.76, 20.63, 20.78)
             + .48 * pulse(20.63, 20.78, 20.98, 21.2);
-        const bank = (Math.atan(drone.vx / 700) * .55 + Math.sin(time * TAU / 3) * .035) * cruise;
+        const bank = (Math.atan(drone.vx / 700) * .55 + Math.sin(time * TAU / 3) * .035) * cruise
+            - .29 * pulse(9.74, 10.28, 10.33, 10.91) + .17 * pulse(10.91, 11.46, 11.5, 12.2);
         const size = flight.baseSize + (flight.trickSize - flight.baseSize)
-            * (ease(t, 7.30, 8.86) - ease(t, 11.26, 12.80));
+            * pulse(7.30, 8.86, 10.33, 11.13)
+            + (flight.closeSize - flight.baseSize) * pulse(10.39, 11.27, 11.3, 12.72);
+        drone.foreground = t > 8.4 && t < 12.65;
 
         const turn = 1 - Math.exp(-25 * dt);
         drone.yaw += angleDelta(yaw, drone.yaw) * turn;

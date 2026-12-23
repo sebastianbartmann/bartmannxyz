@@ -23,6 +23,13 @@
     canvas.className = "rain__canvas";
     host.appendChild(canvas);
     const ctx = canvas.getContext("2d");
+    // Only the Matty pass crosses in front of the name. Keep rain behind it.
+    const front = document.createElement("canvas");
+    front.className = "flight-pass";
+    front.hidden = true;
+    front.setAttribute("aria-hidden", "true");
+    host.parentElement.appendChild(front);
+    const pass = front.getContext("2d");
 
     const version = new URL(document.currentScript.src).search;
 
@@ -132,6 +139,9 @@
         dpr = Math.min(window.devicePixelRatio || 1, 2);
         canvas.width = Math.round(width * dpr);
         canvas.height = Math.round(height * dpr);
+        front.width = canvas.width;
+        front.height = canvas.height;
+        pass.setTransform(dpr, 0, 0, dpr, 0, 0);
         // More heads on larger screens.
         const count = style?.count(width, height) ?? Math.min(58, Math.max(8, Math.round((width * height) / 31000)));
         while (heads.length > count) heads.splice(Math.floor(Math.random() * heads.length), 1);
@@ -347,7 +357,7 @@
         }
     }
 
-    function drawHits() {
+    function drawHits(ctx) {
         while (hits.length && time - hits[0].start >= .22) hits.shift();
         for (const hit of hits) {
             const t = (time - hit.start) / .22;
@@ -405,9 +415,12 @@
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         }
         ctx.globalAlpha = 1;
-        const quad = window.drawQuad(ctx, drone.x, drone.y, drone.size, drone.yaw, drone.bank, time, "paper", drone.pitch, drone.axial);
+        const target = drone.foreground ? pass : ctx;
+        if (front.hidden === !!drone.foreground) front.hidden = !drone.foreground;
+        if (drone.foreground) pass.clearRect(0, 0, width, height);
+        const quad = window.drawQuad(target, drone.x, drone.y, drone.size, drone.yaw, drone.bank, time, "paper", drone.pitch, drone.axial);
         for (const h of heads) contact(h, quad);
-        drawHits();
+        drawHits(target);
         // Keep the controls clear.
         for (const r of rects) ctx.clearRect(r.left, r.top, r.right - r.left, r.bottom - r.top);
     };

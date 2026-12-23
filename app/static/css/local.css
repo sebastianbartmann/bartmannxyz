@@ -44,6 +44,8 @@ ul.link-list { margin: 0; padding: 0; list-style: none; }
 }
 .rain { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
 .rain__canvas { display: block; width: 100%; height: 100%; }
+.flight-pass { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
+.flight-links, .descend { z-index: 2; }
 .signature { margin: 0; text-align: center; font: 400 min(24vw, 20svh)/.76 Jersey, monospace; letter-spacing: 0; text-shadow: 0 .045em var(--ui-line-strong); }
 .signature span { display:block; }
 .flight-links { display: flex; gap: 14px; }
@@ -67,6 +69,7 @@ ul.link-list { margin: 0; padding: 0; list-style: none; }
 }
 @media (max-width: 650px) { .flight { min-height: calc(100svh - 61px); } }
 @media (max-height: 480px) { .flight { padding-block: 95px 55px; gap: 12px; } .descend { bottom: 3px; } }
+@media (max-height: 480px) { .flight.freestyle { padding-top: 72px; gap: 48px; } }
 
 /* Writing: the bars sit at the bottom of the page and run off its right edge. */
 .blog-page { display: flex; flex-direction: column; padding-bottom: 0; }
