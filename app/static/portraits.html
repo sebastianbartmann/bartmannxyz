@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
+    <title>Portrait turntable · bartmann.xyz</title>
+    <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/static/css/chrome.css">
+    <script>
+        const colorScheme = matchMedia('(prefers-color-scheme: dark)');
+        function applyTheme() {
+            let theme;
+            try { theme = localStorage.getItem('theme'); } catch {}
+            document.documentElement.classList.toggle('dark', theme ? theme === 'dark' : colorScheme.matches);
+        }
+        applyTheme();
+        colorScheme.addEventListener('change', applyTheme);
+    </script>
+    <style>
+        @font-face {
+            font-family: Jersey;
+            src: url('/static/fonts/Jersey10-Regular.ttf') format('truetype');
+            font-display: swap;
+        }
+        *, *::before, *::after { box-sizing: border-box; }
+        body {
+            margin: 0;
+            background: var(--ui-bg);
+            color: var(--ui-text);
+            font: 1rem/1.5 var(--font-sans);
+        }
+        :focus-visible { outline: 3px solid var(--ui-focus); outline-offset: 3px; }
+        .shell { width: min(940px, calc(100% - 32px)); margin-inline: auto; }
+        .site-header .shell {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            min-height: 56px;
+        }
+        .review-label, .readout {
+            color: var(--ui-muted);
+            font: .75rem/1.5 var(--font-mono);
+        }
+        main { padding-block: clamp(24px, 5vw, 52px); }
+        h1 {
+            margin: 0 0 18px;
+            color: var(--ui-strong);
+            font: 400 clamp(2.85rem, 8vw, 5.25rem)/.95 Jersey, var(--font-display);
+        }
+        .turntable {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(230px, .39fr);
+            gap: clamp(16px, 3vw, 28px);
+        }
+        .viewer {
+            min-width: 0;
+            border: 1px solid var(--ui-line);
+            border-radius: 6px;
+            background: var(--ui-panel);
+        }
+        .stage {
+            position: relative;
+            display: grid;
+            place-items: center;
+            height: clamp(330px, 56vw, 520px);
+            overflow: hidden;
+            border-radius: 5px 5px 0 0;
+            background-image:
+                linear-gradient(var(--ui-line) 1px, transparent 1px),
+                linear-gradient(90deg, var(--ui-line) 1px, transparent 1px);
+            background-size: 24px 24px;
+            background-position: center;
+            cursor: grab;
+            touch-action: none;
+            user-select: none;
+        }
+        .stage:active { cursor: grabbing; }
+        .stage::before {
+            position: absolute;
+            inset: 14px;
+            background:
+                linear-gradient(var(--ui-accent), var(--ui-accent)) left top / 12px 1px,
+                linear-gradient(var(--ui-accent), var(--ui-accent)) left top / 1px 12px,
+                linear-gradient(var(--ui-accent), var(--ui-accent)) right top / 12px 1px,
+                linear-gradient(var(--ui-accent), var(--ui-accent)) right top / 1px 12px,
+                linear-gradient(var(--ui-accent), var(--ui-accent)) left bottom / 12px 1px,
+                linear-gradient(var(--ui-accent), var(--ui-accent)) left bottom / 1px 12px,
+                linear-gradient(var(--ui-accent), var(--ui-accent)) right bottom / 12px 1px,
+                linear-gradient(var(--ui-accent), var(--ui-accent)) right bottom / 1px 12px;
+            background-repeat: no-repeat;
+            content: '';
+            pointer-events: none;
+        }
+        canvas { image-rendering: pixelated; }
+        .stage canvas {
+            display: block;
+            width: auto;
+            height: 94%;
+            max-width: 100%;
+            object-fit: contain;
+            pointer-events: none;
+        }
+        .viewer-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+            padding: 10px;
+            border-top: 1px solid var(--ui-line);
+        }
+        button {
+            min-height: 44px;
+            padding: 0 12px;
+            border: 1px solid var(--ui-line-strong);
+            border-radius: 4px;
+            background: var(--ui-panel);
+            color: var(--ui-strong);
+            font: 600 .9375rem var(--font-sans);
+            cursor: pointer;
+        }
+        button:not(:disabled):hover { background: var(--ui-hover); }
+        button:disabled { cursor: default; opacity: .6; }
+        #spin { min-width: 106px; }
+        .readout { margin-inline-start: auto; white-space: pre; }
+        fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+        legend { margin-bottom: 8px; padding: 0; color: var(--ui-strong); font-weight: 600; }
+        .styles { display: grid; gap: 8px; }
+        .styles label { position: relative; min-width: 0; cursor: pointer; }
+        .styles input {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            opacity: 0;
+        }
+        .option {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-height: 74px;
+            padding: 5px 12px;
+            border: 1px solid var(--ui-line-strong);
+            border-radius: 4px;
+            background: var(--ui-panel);
+            color: var(--ui-strong);
+            font-weight: 600;
+        }
+        .option canvas { display: block; width: 42px; height: 63px; object-fit: contain; }
+        .styles label:hover .option { background: var(--ui-hover); }
+        .styles input:checked + .option {
+            border-color: var(--ui-accent);
+            background: var(--ui-tint);
+            box-shadow: inset 0 0 0 1px var(--ui-accent);
+        }
+        .styles input:focus-visible + .option { outline: 3px solid var(--ui-focus); outline-offset: 3px; }
+        .help { margin: 14px 0 0; color: var(--ui-muted); font-size: .875rem; }
+        #message {
+            position: absolute;
+            max-width: calc(100% - 48px);
+            margin: 0;
+            padding: 8px 12px;
+            background: var(--ui-panel);
+        }
+        @media (max-width: 650px) {
+            .turntable { grid-template-columns: minmax(0, 1fr); }
+            .styles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+            .option { flex-direction: column; gap: 0; padding: 4px 4px 8px; }
+            .readout { font-size: .6875rem; }
+        }
+    </style>
+</head>
+<body>
+    <header class="site-header">
+        <div class="shell">
+            <a class="brand-link" href="/">← bartmann.xyz</a>
+            <span class="review-label">BartSim model review</span>
+        </div>
+    </header>
+    <main class="shell">
+        <h1>Portrait turntable</h1>
+        <div class="turntable">
+            <section class="viewer" aria-label="Turntable">
+                <div class="stage" id="stage" role="group" aria-label="Rotate portrait" aria-describedby="hint">
+                    <canvas id="portrait" role="img" aria-label="Clean portrait"></canvas>
+                    <p id="message" role="status" hidden></p>
+                    <noscript>Enable JavaScript to view the portraits.</noscript>
+                </div>
+                <div class="viewer-bar">
+                    <button id="front" type="button" disabled>Front view</button>
+                    <button id="spin" type="button" disabled>Start spin</button>
+                    <span class="readout" id="angles" aria-hidden="true">0° / 0°</span>
+                </div>
+            </section>
+            <div>
+                <fieldset id="styles" disabled>
+                    <legend>Beard style</legend>
+                    <div class="styles">
+                        <label>
+                            <input type="radio" name="style" value="clean" checked>
+                            <span class="option"><canvas aria-hidden="true"></canvas>Clean</span>
+                        </label>
+                        <label>
+                            <input type="radio" name="style" value="full">
+                            <span class="option"><canvas aria-hidden="true"></canvas>Full</span>
+                        </label>
+                        <label>
+                            <input type="radio" name="style" value="viking">
+                            <span class="option"><canvas aria-hidden="true"></canvas>Viking</span>
+                        </label>
+                    </div>
+                </fieldset>
+                <p class="help" id="hint">Drag the portrait or focus it and use the arrow keys to turn and tilt.</p>
+            </div>
+        </div>
+    </main>
+    <script src="/static/scripts/beard.js"></script>
+    <script>
+        (() => {
+            const stage = document.querySelector('#stage');
+            const portrait = document.querySelector('#portrait');
+            const styles = document.querySelector('#styles');
+            const front = document.querySelector('#front');
+            const spin = document.querySelector('#spin');
+            const angles = document.querySelector('#angles');
+            const motion = matchMedia('(prefers-reduced-motion: reduce)');
+            const turn = 2 * Math.PI;
+            const maxPitch = Math.PI / 3;
+            let style = 'clean';
+            let yaw = 0;
+            let pitch = 0;
+            let spinning = false;
+            let drag = null;
+            let frame = null;
+            let lastTime = null;
+
+            if (typeof window.voxelHead !== 'function') {
+                const message = document.querySelector('#message');
+                message.textContent = 'The portrait renderer could not load.';
+                message.hidden = false;
+                return;
+            }
+
+            function draw(canvas, source, variant) {
+                if (canvas.width !== source.width || canvas.height !== source.height) {
+                    canvas.width = source.width;
+                    canvas.height = source.height;
+                }
+                const context = canvas.getContext('2d');
+                context.clearRect(0, 0, canvas.width, canvas.height);
+                // The shared sprite reserves space for the long braids below the chin.
+                const offset = { clean: 23, full: 16, viking: 2 }[variant];
+                context.drawImage(source, 0, offset);
+            }
+
+            function move(turnBy, tiltBy) {
+                yaw = (yaw + turnBy) % turn;
+                pitch = Math.max(-maxPitch, Math.min(maxPitch, pitch + tiltBy));
+            }
+
+            function queueFrame() {
+                if (frame === null) frame = requestAnimationFrame(render);
+            }
+
+            function render(time) {
+                frame = null;
+                if (spinning) {
+                    if (lastTime !== null) move(Math.min(time - lastTime, 50) * .00055, 0);
+                    lastTime = time;
+                    queueFrame();
+                }
+                draw(portrait, window.voxelHead(style, yaw, pitch), style);
+                const degrees = radians => Math.round(radians * 180 / Math.PI);
+                const heading = (degrees(yaw) + 360) % 360;
+                angles.textContent = `${heading}° / ${degrees(pitch)}°`;
+            }
+
+            function setSpin(active) {
+                spinning = active;
+                lastTime = null;
+                spin.textContent = active ? 'Pause spin' : 'Start spin';
+                if (active) queueFrame();
+            }
+
+            styles.querySelectorAll('label').forEach(label => {
+                const variant = label.querySelector('input').value;
+                draw(label.querySelector('canvas'), window.voxelHead(variant, 0, 0), variant);
+            });
+            styles.addEventListener('change', event => {
+                style = event.target.value;
+                portrait.setAttribute('aria-label', `${style[0].toUpperCase()}${style.slice(1)} portrait`);
+                queueFrame();
+            });
+            spin.addEventListener('click', () => setSpin(!spinning));
+            front.addEventListener('click', () => {
+                setSpin(false);
+                yaw = 0;
+                pitch = 0;
+                queueFrame();
+            });
+            motion.addEventListener('change', event => {
+                if (event.matches) setSpin(false);
+            });
+            stage.addEventListener('pointerdown', event => {
+                if (drag || event.button !== 0) return;
+                drag = { id: event.pointerId, x: event.clientX, y: event.clientY };
+                stage.setPointerCapture(event.pointerId);
+                setSpin(false);
+            });
+            stage.addEventListener('pointermove', event => {
+                if (event.pointerId !== drag?.id) return;
+                const sensitivity = turn / stage.clientWidth;
+                move((event.clientX - drag.x) * sensitivity, (event.clientY - drag.y) * sensitivity);
+                drag.x = event.clientX;
+                drag.y = event.clientY;
+                queueFrame();
+            });
+            for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+                stage.addEventListener(type, event => {
+                    if (event.pointerId === drag?.id) drag = null;
+                });
+            }
+            const arrows = {
+                ArrowLeft: [-1, 0],
+                ArrowRight: [1, 0],
+                ArrowUp: [0, 1],
+                ArrowDown: [0, -1],
+            };
+            stage.addEventListener('keydown', event => {
+                if (!Object.hasOwn(arrows, event.key)) return;
+                event.preventDefault();
+                setSpin(false);
+                const [horizontal, vertical] = arrows[event.key];
+                move(horizontal * Math.PI / 18, vertical * Math.PI / 18);
+                queueFrame();
+            });
+
+            stage.tabIndex = 0;
+            styles.disabled = front.disabled = spin.disabled = false;
+            setSpin(!motion.matches);
+            queueFrame();
+        })();
+    </script>
+</body>
+</html>

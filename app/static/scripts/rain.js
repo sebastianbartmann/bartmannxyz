@@ -1,49 +1,32 @@
 /* Rain is confined to the first screen. Heads collide with the lettering and links.
    The homepage animation runs for everyone (Sebastian's decision, 2026-11-15). */
 (() => {
-    const BEARDS = [3, 5, 8];
+    const BEARDS = ["clean", "full", "viking"];
     const OBSTACLES = ".signature, .flight-links, .descend";
     // Depth layers, far to near: head width in px, speed factor, opacity, share of all heads.
     const LAYERS = [
-        { head: 19, speed: 0.6, alpha: 0.55, share: 0.3 },
-        { head: 30, speed: 0.8, alpha: 0.85, share: 0.45 },
-        { head: 44, speed: 1.1, alpha: 1, share: 0.25 },
+        { head: 24, speed: 0.6, alpha: 0.65, share: 0.3 },
+        { head: 36, speed: 0.8, alpha: 0.9, share: 0.45 },
+        { head: 50, speed: 1.1, alpha: 1, share: 0.25 },
     ];
     const FALL = 143;
     const ROLL_CHANCE = 0.25; // share of the heads landing on a top edge that roll instead of burst
     const SLIDE_CHANCE = 0.5; // share of the heads hitting a side edge that slide down it
-    const HAIR = {
-        paper: ["#3b2219", "#5a3324", "#7a4a35", "#9a6247"],
-        night: ["#b7ffe6", "#764bcc", "#c3b6fd", "#ede7ff"],
-        arcade: ["#172f69", "#ff7959", "#fff3ac", "#733734"],
-    };
-    // Source frames are 512px wide; the head takes 50.8% of that and its centre sits at
-    // 50% / 35.1% of the width.
-    const SRC_WIDTH = 512;
-    const HEAD_SHARE = 0.508;
-    const CENTRE_Y = 0.351;
+    const HAIR = ["#3b2219", "#5a3324", "#7a4a35", "#9a6247"];
 
     const host = document.querySelector("[data-rain]");
     if (!host) return;
-    const variant = host.closest(".home").dataset.style;
-    const pixels = variant !== "paper";
     const canvas = document.createElement("canvas");
     canvas.className = "rain__canvas";
     host.appendChild(canvas);
     const ctx = canvas.getContext("2d");
 
     const version = new URL(document.currentScript.src).search;
-    const images = [];
-    for (const i of pixels ? [] : BEARDS) {
-        const img = new Image();
-        img.src = `/static/images/bartmann/beard-${i}.png${version}`;
-        images.push(img);
-    }
 
     let width = 0;
     let height = 0;
     let dpr = 1;
-    let sprites = [];
+    const sprites = BEARDS.map(() => []);
     let motion;
     const drone = { x: 0, y: 0, vx: 0, vy: 0, yaw: 0, bank: 0, size: 0 };
     const intro = document.querySelector(".signature");
@@ -54,32 +37,23 @@
     const heads = [];
     const hairs = [];
 
-    // Shrinks a frame so its head is `head` CSS px wide. Halving in steps keeps the face
-    // readable where a single large downscale would alias.
-    const shrink = (img, head) => {
-        const scale = (head * dpr) / (SRC_WIDTH * HEAD_SHARE);
-        let source = img;
-        let w = img.width;
-        let h = img.height;
-        const targetW = Math.max(1, Math.round(w * scale));
-        const targetH = Math.max(1, Math.round(h * scale));
-        while (w / 2 > targetW) {
-            const half = document.createElement("canvas");
-            half.width = Math.ceil(w / 2);
-            half.height = Math.ceil(h / 2);
-            half.getContext("2d").drawImage(source, 0, 0, half.width, half.height);
-            source = half;
-            w = half.width;
-            h = half.height;
-        }
-        const out = document.createElement("canvas");
-        out.width = targetW;
-        out.height = targetH;
-        const c = out.getContext("2d");
-        c.imageSmoothingQuality = "high";
-        c.drawImage(source, 0, 0, targetW, targetH);
-        const cssW = targetW / dpr;
-        return { canvas: out, w: cssW, h: targetH / dpr, ax: cssW / 2, ay: cssW * CENTRE_Y };
+    // Let the nearest letter give a little when a head lands on the name.
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    const name = intro.firstElementChild;
+    if (host.closest(".home").dataset.font !== "classic") {
+        name.replaceChildren(...Array.from(name.textContent, char => {
+            const letter = document.createElement("i");
+            letter.textContent = char;
+            return letter;
+        }));
+    }
+    const bump = x => {
+        if (time <= 0 || reduced.matches || !name.childElementCount) return;
+        const index = Math.floor((x - intro.offsetLeft) / intro.offsetWidth * name.childElementCount);
+        name.children[index]?.animate([
+            { transform: "translateY(0)" }, { transform: "translateY(5px)", offset: .2 },
+            { transform: "translateY(-2px)", offset: .55 }, { transform: "translateY(0)" }
+        ], { duration: 330, easing: "ease-out" });
     };
 
     const readObstacles = () => {
@@ -96,7 +70,7 @@
         const margin = 48;
         const layer = LAYERS[h.layer];
         h.state = "rain";
-        h.frame = Math.floor(Math.random() * (pixels ? 2 : images.length));
+        h.frame = Math.floor(Math.random() * BEARDS.length);
         h.alpha = 1;
         h.on = null;
         h.angle = 0;
@@ -117,16 +91,7 @@
     const resize = () => {
         width = host.clientWidth; // the viewport without a scrollbar
         height = host.clientHeight;
-        const nextDpr = Math.min(window.devicePixelRatio || 1, 2);
-        if (nextDpr !== dpr || sprites.length === 0) {
-            dpr = nextDpr;
-            const faces = pixels ? [false, true].map(long => window.pixelBeard(variant, long)) : images;
-            sprites = LAYERS.map(({head}) => faces.map(img => {
-                if (!pixels) return shrink(img, head);
-                const w = Math.round(head * 1.12);
-                return { canvas: img, w, h: w * img.height / img.width, ax: w / 2, ay: w * .45 };
-            }));
-        }
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
         canvas.width = Math.round(width * dpr);
         canvas.height = Math.round(height * dpr);
         // More heads on larger screens. Sorted far to near, so near heads are drawn on top.
@@ -152,7 +117,7 @@
 
     // Loose hairs fly off where a head hit an edge; more of them the longer the beard.
     const shed = (h, nx, ny) => {
-        const count = Math.min(2 + Math.round(BEARDS[h.frame] / 2), 120 - hairs.length);
+        const count = Math.min(2 + h.frame * 2, 120 - hairs.length);
         for (let i = 0; i < count; i++) {
             hairs.push({
                 x: h.x,
@@ -162,7 +127,7 @@
                 life: 0.35 + Math.random() * 0.3,
                 size: LAYERS[h.layer].head / 12,
                 alpha: LAYERS[h.layer].alpha,
-                color: HAIR[variant][Math.floor(Math.random() * HAIR[variant].length)],
+                color: HAIR[Math.floor(Math.random() * HAIR.length)],
             });
         }
     };
@@ -200,6 +165,7 @@
         for (const r of rects) {
             if (nx < r.left - pad || nx > r.right + pad || ny < r.top - pad || ny > r.bottom + pad) continue;
             if (h.y <= r.top - pad) {
+                if (r.el === intro) bump(nx);
                 h.x = nx;
                 h.y = r.top - pad;
                 if (Math.random() < ROLL_CHANCE) {
@@ -339,13 +305,16 @@
     const draw = () => {
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         ctx.clearRect(0, 0, width, height);
-        ctx.imageSmoothingEnabled = !pixels;
+        ctx.imageSmoothingEnabled = false;
         for (const h of heads) {
-            const s = sprites[h.layer][h.frame];
+            // Share the same thirteen views across sizes. Keep faces in view in the rain.
+            const turn = Math.round(6 * Math.sin(time * 1.55 + h.phase));
+            const s = sprites[h.frame][turn + 6] ??= window.voxelHead(BEARDS[h.frame], turn * Math.PI / 14);
+            const w = LAYERS[h.layer].head / .6;
             ctx.globalAlpha = LAYERS[h.layer].alpha * h.alpha;
             ctx.translate(h.x, h.y);
             ctx.rotate(h.angle);
-            ctx.drawImage(s.canvas, -s.ax, -s.ay, s.w, s.h);
+            ctx.drawImage(s, -w / 2, -w * .36, w, w * s.height / s.width);
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         }
         for (const hair of hairs) {
@@ -357,7 +326,7 @@
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         }
         ctx.globalAlpha = 1;
-        window.drawQuad(ctx, drone.x, drone.y, drone.size, drone.yaw, drone.bank, time, variant);
+        window.drawQuad(ctx, drone.x, drone.y, drone.size, drone.yaw, drone.bank, time, "paper");
         // Keep lettering and links legible even as the sprites roll past.
         for (const r of rects) ctx.clearRect(r.left, r.top, r.right - r.left, r.bottom - r.top);
     };
@@ -372,7 +341,7 @@
     };
 
     const engine = WebAssembly.instantiateStreaming(fetch(`/static/scripts/bartsim.wasm${version}`));
-    Promise.all([engine, document.fonts.ready, ...images.map((img) => img.decode())]).then(([wasm]) => {
+    Promise.all([engine, document.fonts.ready]).then(([wasm]) => {
         motion = wasm.instance.exports;
         resize();
         readObstacles();

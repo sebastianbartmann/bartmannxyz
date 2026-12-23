@@ -13,12 +13,13 @@ Personal site: FastAPI and Jinja templates, no build step.
   `favicon.ico`, `apple-touch-icon.png` in `app/static/`) is served from the root paths.
 - All routes share the Jinja environment in `app/templating.py`.
 - Deployed by Coolify on the Hetzner host from `main`, using the `Dockerfile`.
-- The full-screen home intro has three previews: `/?style=paper`, `/?style=night` and
-  `/?style=arcade` (default). `app/static/scripts/rain.js` runs the canvas animation, tracks
+- The full-screen home intro keeps the shared light/dark palette. Compare lettering at
+  `/?font=mix` (default), `/?font=pixel` and `/?font=classic`.
+  `app/static/scripts/rain.js` runs the canvas animation, tracks
   the name and link positions for collisions, and pauses when the intro leaves the viewport.
-  `quad.js` draws the micro FPV quad. `beard.js` supplies front-facing pixel portraits for
-  Night and Arcade. Paper uses unwarped PNGs in `app/static/images/bartmann/`, 512px wide; head
-  width 50.8%, head centre at 50% / 35.1% of the width.
+  `quad.js` draws the micro FPV quad. `beard.js` supplies the voxel portraits shared
+  by the rain and the turntable at `/static/portraits.html`. The rain caches 13 views
+  per beard length. No source photographs are needed by the site.
   `bartsim.wasm` supplies gusts, prop wash and flight response. The compiled module ships
   with the site; only changes to the Blood source in `bartsim/` require rebuilding it.
 - Posts are templates in `app/templates/blog/posts/` extending `blog/post.html`, which adds the

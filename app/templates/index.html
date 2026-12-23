@@ -6,11 +6,11 @@
 
 {% include 'partials/header.html' %}
 
-{% set style = request.query_params.get('style') %}
-<main id="main-content" class="home" data-style="{{ style if style in ['paper', 'night', 'arcade'] else 'arcade' }}">
+{% set font = request.query_params.get('font') %}
+<main id="main-content" class="home" data-font="{{ font if font in ['classic', 'pixel'] else 'mix' }}">
     <section class="flight">
         <div class="rain" data-rain aria-hidden="true"></div>
-        <h1 class="signature">Sebastian<br>Bartmann</h1>
+        <h1 class="signature" aria-label="Sebastian Bartmann"><span>Sebastian</span> <span>Bartmann</span></h1>
         <nav class="flight-links" aria-label="Explore">
             <a href="/projects">Projects</a>
             <a href="/blog">Writing</a>
@@ -21,10 +21,11 @@
     </section>
     <div id="about" class="page tool-page" tabindex="-1">
     {% include 'home/hero.html' %}
-    <nav class="preview-styles" aria-label="Compare preview styles">
-        {% for key, label in [('paper', 'Paper'), ('night', 'Night flight'), ('arcade', 'Arcade')] %}
-        <a href="/?style={{ key }}">{{ label }}</a>
+    <nav class="preview-styles" aria-label="Compare preview lettering">
+        {% for key, label in [('mix', 'Mixed'), ('pixel', 'Pixel'), ('classic', 'Classic')] %}
+        <a href="/?font={{ key }}">{{ label }}</a>
         {% endfor %}
+        <a href="/static/portraits.html">Portraits</a>
     </nav>
     </div>
 </main>
