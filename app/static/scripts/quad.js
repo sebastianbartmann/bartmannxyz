@@ -227,17 +227,20 @@
         }
     }
 
-    function render(model, colors, yaw, roll, pitch, offsetX = 0, offsetZ = 0, spin = 0, translucent = false) {
+    function render(model, colors, yaw, roll, pitch, axial, offsetX = 0, offsetZ = 0, spin = 0, translucent = false) {
         const c = Math.cos(yaw), s = Math.sin(yaw);
         const cr = Math.cos(roll), sr = Math.sin(roll);
         const cp = Math.cos(pitch), sp = Math.sin(pitch);
         const cs = Math.cos(spin), ss = Math.sin(spin);
+        const ca = Math.cos(axial), sa = Math.sin(axial);
         for (const p of model.points) {
-            const x = p[0] * cs - p[2] * ss + offsetX;
+            const localX = p[0] * cs - p[2] * ss + offsetX;
             const localZ = p[0] * ss + p[2] * cs + offsetZ;
-            // Pitch the assembled quad nose-down before yaw and screen-space roll.
-            const y = p[1] * cp - localZ * sp;
-            const z = localZ * cp + p[1] * sp;
+            // Roll around the nose axis before pitch, yaw and camera-plane bank.
+            const x = localX * ca + p[1] * sa;
+            const up = p[1] * ca - localX * sa;
+            const y = up * cp - localZ * sp;
+            const z = localZ * cp + up * sp;
             const right = x * c + z * s;
             const forward = z * c - x * s;
             const down = forward * 0.53 - y * 0.848 + 2.5;
@@ -252,21 +255,21 @@
         }
     }
 
-    window.drawQuad = (ctx, x, y, width, yaw, bank, t, variant = "paper", pitch = 0) => {
+    window.drawQuad = (ctx, x, y, width, yaw, bank, t, variant = "paper", pitch = 0, axial = 0) => {
         if (!(width > 0)) return;
         const style = variant === "night" ? night : variant === "arcade" ? arcade : paper;
         size = style.size;
         // Leave room for pitched prop tips while preserving the original level framing.
-        scale = size / (54 + 6 * Math.abs(Math.sin(pitch / 2)));
+        scale = size / (54 + 6 * Math.max(Math.abs(Math.sin(pitch / 2)), Math.abs(Math.sin(axial / 2))));
         const frame = raster(size);
         ({ pixels, depth } = frame);
         pixels.fill(0);
         depth.fill(-Infinity);
-        render(body, style.inks, yaw, bank, pitch);
+        render(body, style.inks, yaw, bank, pitch, axial);
         const phase = style === arcade ? Math.floor(t * 18) / 18 : t;
         motors.forEach(([mx, mz], i) => {
             const spin = phase * TAU * 13 * Math.sign(mx * mz) + i * 0.37;
-            render(blade, style.inks, yaw, bank, pitch, mx, mz, spin);
+            render(blade, style.inks, yaw, bank, pitch, axial, mx, mz, spin);
         });
         for (let row = 1; row < size - 1; row++) {
             for (let col = 1; col < size - 1; col++) {
@@ -277,7 +280,7 @@
                     depth[i - size] > -Infinity) pixels[i] = style.outline;
             }
         }
-        for (const [mx, mz] of motors) render(wash, style.wash, yaw, bank, pitch, mx, mz, 0, true);
+        for (const [mx, mz] of motors) render(wash, style.wash, yaw, bank, pitch, axial, mx, mz, 0, true);
         frame.surface.putImageData(frame.image, 0, 0);
         ctx.save();
         ctx.imageSmoothingEnabled = false;

@@ -248,7 +248,7 @@
         if (!rainingOnly) fly(dt);
         wind = motion.drift(time, 0);
         // Only the downward component of prop wash pushes falling heads apart.
-        const wash = (drone.thrust ?? 1) * Math.max(0, Math.cos(drone.pitch ?? 0));
+        const wash = (drone.thrust ?? 1) * Math.max(0, Math.cos(drone.pitch ?? 0) * Math.cos(drone.axial ?? 0));
         for (const h of heads) {
             const layer = LAYERS[h.layer];
             if (h.state === "rain") {
@@ -405,7 +405,7 @@
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         }
         ctx.globalAlpha = 1;
-        const quad = window.drawQuad(ctx, drone.x, drone.y, drone.size, drone.yaw, drone.bank, time, "paper", drone.pitch);
+        const quad = window.drawQuad(ctx, drone.x, drone.y, drone.size, drone.yaw, drone.bank, time, "paper", drone.pitch, drone.axial);
         for (const h of heads) contact(h, quad);
         drawHits();
         // Keep the controls clear.

@@ -17,7 +17,8 @@ Personal site: FastAPI and Jinja templates, no build step.
   and Jersey 10 lettering. Compare the default rain at `/` to Downpour (`/?heads=tiny`),
   Woodcut (`/?heads=etch`) and FPV pilots (`/?heads=pilots`). Each preview loads just
   its own style script before `rain.js`. Freestyle (`/?heads=freestyle`) combines
-  denser, smaller Woodcut portraits with a choreographed yaw spin and Matty flip.
+  denser, smaller Woodcut portraits with a yaw spin, Matty flip, axial roll and
+  punch-out backflip. Random cruise speeds vary the timing between maneuvers.
   `app/static/scripts/rain.js` runs the canvas animation, tracks
   the name for drone routing and the links for collisions, and pauses when the intro leaves the viewport.
   `quad.js` draws the micro FPV quad. `bartsim/portraits.py` interpolates three paintings
