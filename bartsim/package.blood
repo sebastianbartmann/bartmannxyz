@@ -1,0 +1,7 @@
+Package {
+    name: "bartsim"
+    src: "."
+    entry: "bartsim.drift"
+    caps: []
+    ffi: Ffi { symbols: ["drift", "wash", "spring"] }
+}

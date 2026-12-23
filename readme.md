@@ -13,13 +13,13 @@ Personal site: FastAPI and Jinja templates, no build step.
   `favicon.ico`, `apple-touch-icon.png` in `app/static/`) is served from the root paths.
 - All routes share the Jinja environment in `app/templating.py`.
 - Deployed by Coolify on the Hetzner host from `main`, using the `Dockerfile`.
-- Home page background: `app/static/scripts/rain.js` draws tiny pixel-art heads on a canvas
-  behind the sections. They rain straight down from the top, swayed by gusts; the panels and the
-  footer are obstacles (`OBSTACLES` in the script), where a head bursts into beard hairs or
-  rolls or slides off the edge. Each head wears a random beard stage. Frames are
-  `app/static/images/bartmann/beard-0.png` to `beard-10.png`: all 512px wide, head 50.8% of
-  the width, head centre at 50% / 35.1% of the width (the script relies on this). Set
-  `FRAMES` in the script when adding stages.
+- Home page background: `app/static/scripts/rain.js` runs the canvas animation, tracks panel
+  collisions and steers one FPV quad along a route based on the actual card positions.
+  `quad.js` draws the aircraft. `beard.js` builds nine views of each portrait selected by
+  `BEARDS` in `rain.js`. The PNGs in `app/static/images/bartmann/` are 512px wide; head
+  width 50.8%, head centre at 50% / 35.1% of the width.
+  `bartsim.wasm` supplies gusts, prop wash and flight response. The compiled module ships
+  with the site; only changes to the Blood source in `bartsim/` require rebuilding it.
 - Posts are templates in `app/templates/blog/posts/` extending `blog/post.html`, which adds the
   way back and the date above the title. A new post sets the `post_title` and `post_date`
   blocks and gets a row in `blog/partials/overview.html` and `app/static/sitemap.xml`.

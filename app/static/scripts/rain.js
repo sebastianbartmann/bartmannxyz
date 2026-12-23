@@ -5,16 +5,16 @@
    below every panel gets only those few heads. Each head wears a random beard stage. It rains for everyone, also with prefers-reduced-motion set (Sebastian's
    decision, 2026-11-15: the head is the point of the page). */
 (() => {
-    const FRAMES = 11; // beard-0.png to beard-10.png
+    const BEARDS = [3, 5, 8];
+    const TURNS = 9;
     const OBSTACLES = ".home .panel, .site-footer";
     // Depth layers, far to near: head width in px, speed factor, opacity, share of all heads.
     const LAYERS = [
-        { head: 15, speed: 0.6, alpha: 0.5, share: 0.3 },
-        { head: 21, speed: 0.8, alpha: 0.8, share: 0.45 },
-        { head: 29, speed: 1.1, alpha: 1, share: 0.25 },
+        { head: 19, speed: 0.6, alpha: 0.55, share: 0.3 },
+        { head: 30, speed: 0.8, alpha: 0.85, share: 0.45 },
+        { head: 44, speed: 1.1, alpha: 1, share: 0.25 },
     ];
-    const GUST = 45; // px per second of sideways drift at the peak of a gust, to either side
-    const FALL = 190; // px per second downwards
+    const FALL = 143;
     const ROLL_CHANCE = 0.25; // share of the heads landing on a top edge that roll instead of burst
     const SLIDE_CHANCE = 0.5; // share of the heads hitting a side edge that slide down it
     const HAIR = ["#3b2219", "#5a3324", "#7a4a35", "#9a6247"];
@@ -33,7 +33,7 @@
 
     const version = new URL(document.currentScript.src).search;
     const images = [];
-    for (let i = 0; i < FRAMES; i++) {
+    for (const i of BEARDS) {
         const img = new Image();
         img.src = `/static/images/bartmann/beard-${i}.png${version}`;
         images.push(img);
@@ -42,7 +42,11 @@
     let width = 0;
     let height = 0;
     let dpr = 1;
-    let sprites = []; // sprites[layer][frame] = { canvas, w, h, ax, ay } in CSS px
+    let sprites = [];
+    let motion;
+    const drone = { x: 0, y: 0, vx: 0, vy: 0, yaw: 0, bank: 0, size: 0 };
+    const intro = document.querySelector(".home-intro");
+    const header = document.querySelector(".site-header");
     let rects = [];
     let time = 0;
     let wind = 0; // px per second to the left; negative blows to the right
@@ -55,8 +59,8 @@
     const shrink = (img, head) => {
         const scale = (head * dpr) / (SRC_WIDTH * HEAD_SHARE);
         let source = img;
-        let w = img.naturalWidth;
-        let h = img.naturalHeight;
+        let w = img.width;
+        let h = img.height;
         const targetW = Math.max(1, Math.round(w * scale));
         const targetH = Math.max(1, Math.round(h * scale));
         while (w / 2 > targetW) {
@@ -92,7 +96,7 @@
         const margin = 48;
         const layer = LAYERS[h.layer];
         h.state = "rain";
-        h.frame = Math.floor(Math.random() * FRAMES);
+        h.frame = Math.floor(Math.random() * images.length);
         h.alpha = 1;
         h.on = null;
         h.angle = 0;
@@ -116,12 +120,18 @@
         const nextDpr = Math.min(window.devicePixelRatio || 1, 2);
         if (nextDpr !== dpr || sprites.length === 0) {
             dpr = nextDpr;
-            sprites = LAYERS.map((layer) => images.map((img) => shrink(img, layer.head)));
+            sprites = LAYERS.map(() => images.map(() => []));
+            images.forEach((img, i) => {
+                for (let turn = 0; turn < TURNS; turn++) {
+                    const view = window.turnBeard(img, 1.5 * (turn / (TURNS - 1) - 0.5));
+                    LAYERS.forEach((layer, l) => sprites[l][i].push(shrink(view, layer.head)));
+                }
+            });
         }
         canvas.width = Math.round(width * dpr);
         canvas.height = Math.round(height * dpr);
         // More heads on larger screens. Sorted far to near, so near heads are drawn on top.
-        const count = Math.min(170, Math.max(30, Math.round((width * height) / 11000)));
+        const count = Math.min(100, Math.max(14, Math.round((width * height) / 22000)));
         while (heads.length > count) heads.splice(Math.floor(Math.random() * heads.length), 1);
         while (heads.length < count) {
             const pick = Math.random();
@@ -143,7 +153,7 @@
 
     // Loose hairs fly off where a head hit an edge; more of them the longer the beard.
     const shed = (h, nx, ny) => {
-        const count = Math.min(2 + Math.round(h.frame / 2), 120 - hairs.length);
+        const count = Math.min(2 + Math.round(BEARDS[h.frame] / 2), 120 - hairs.length);
         for (let i = 0; i < count; i++) {
             hairs.push({
                 x: h.x,
@@ -222,13 +232,47 @@
         h.y = ny;
     };
 
-    const update = (dt) => {
+    // Cruise the open sky, then dive around the left edge and hover under the intro.
+    // Anchor the flight path to the actual page so it scrolls with the cards.
+    const fly = (dt) => {
+        const card = intro.getBoundingClientRect();
+        const sky = (header.getBoundingClientRect().bottom + card.top) / 2;
+        const size = Math.min(112, width * 0.22);
+        const left = Math.max(size * 0.58, card.left / 2);
+        const floor = Math.min(height, rects.find(r => r.el.matches("footer"))?.top ?? height);
+        const dive = width > 800 && floor - card.bottom > size * 1.2;
+        const lower = (card.bottom + floor) / 2;
+        const path = [
+            [0.24 * width, sky], [0.73 * width, sky - 6], [0.86 * width, sky + 8],
+            [0.58 * width, sky], [left, sky],
+        ];
+        if (dive) path.push([left, lower], [card.left + card.width * 0.64, lower], [left, lower], [left, sky]);
+        const beat = time / 2.25;
+        const i = Math.floor(beat) % path.length;
+        const [x, y] = path[i];
+        const [nextX, nextY] = path[(i + 1) % path.length];
+        const u = Math.min(1, (beat % 1) * 1.45);
+        const mix = u * u * (3 - 2 * u);
+        const dx = x + (nextX - x) * mix + Math.sin(time * 2) * 7 - drone.x;
+        const dy = y + (nextY - y) * mix + Math.sin(time * 3) * 6 - drone.y;
+        drone.vx = motion.spring(dx, drone.vx, dt);
+        drone.vy = motion.spring(dy, drone.vy, dt);
+        drone.x += drone.vx * dt;
+        drone.y += drone.vy * dt;
+        drone.yaw += (Math.atan(drone.vx / 115) - drone.yaw) * dt * 5;
+        drone.bank = Math.atan(drone.vx / 750) * 0.66 + Math.sin(time * 3.5) * 0.055;
+        drone.size = size * (0.94 + Math.sin(time * 1.5) * 0.1);
+    };
+
+    const update = (dt, rainingOnly = false) => {
         time += dt;
-        wind = (Math.sin(time * 0.71) * 0.65 + Math.sin(time * 1.73) * 0.35) * GUST;
+        if (!rainingOnly) fly(dt);
+        wind = motion.drift(time, 0);
         for (const h of heads) {
             const layer = LAYERS[h.layer];
             if (h.state === "rain") {
-                h.vx = -wind * layer.speed * h.pace;
+                h.vx = -motion.drift(time, h.phase * 0.35) * layer.speed * h.pace
+                    + motion.wash(h.x - drone.x, h.y - drone.y, drone.size * 1.2);
                 h.vy = (FALL + Math.sin(time * 0.43) * 12) * layer.speed * h.pace;
                 // The head leans the way it drifts, so the beard trails behind.
                 const lean = Math.atan2(h.vx, h.vy) + Math.sin(time * 2.1 + h.phase) * 0.14;
@@ -299,7 +343,8 @@
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         ctx.clearRect(0, 0, width, height);
         for (const h of heads) {
-            const s = sprites[h.layer][h.frame];
+            const turn = Math.round((TURNS - 1) * (0.5 + 0.5 * Math.sin(time * 1.8 + h.phase)));
+            const s = sprites[h.layer][h.frame][turn];
             ctx.globalAlpha = LAYERS[h.layer].alpha * h.alpha;
             ctx.translate(h.x, h.y);
             ctx.rotate(h.angle);
@@ -315,6 +360,7 @@
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         }
         ctx.globalAlpha = 1;
+        window.drawQuad(ctx, drone.x, drone.y, drone.size, drone.yaw, drone.bank, time);
         // Nothing shows through the see-through panels: a rolling head's beard ends at the edge.
         for (const r of rects) ctx.clearRect(r.left, r.top, r.right - r.left, r.bottom - r.top);
     };
@@ -328,11 +374,18 @@
         draw();
     };
 
-    Promise.all(images.map((img) => img.decode())).then(() => {
+    const engine = WebAssembly.instantiateStreaming(fetch(`/static/scripts/bartsim.wasm${version}`));
+    Promise.all([engine, ...images.map((img) => img.decode())]).then(([wasm]) => {
+        motion = wasm.instance.exports;
         resize();
         readObstacles();
         // Start mid-shower: let the rain run unseen until it has crossed the whole page.
-        for (let i = 0; i < 600; i++) update(1 / 30);
+        time = -10;
+        for (let i = 0; i < 300; i++) update(1 / 30, true);
+        time = 0;
+        drone.x = width * 0.24;
+        drone.y = (header.getBoundingClientRect().bottom + intro.getBoundingClientRect().top) / 2;
+        drone.vx = drone.vy = 0;
         hairs.length = 0;
         window.addEventListener("resize", resize);
         requestAnimationFrame(step);

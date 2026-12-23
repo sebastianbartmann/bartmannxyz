@@ -40,6 +40,7 @@ ul.link-list { margin: 0; padding: 0; list-style: none; }
    below header, footer and panels. */
 .rain { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
 .rain__canvas { display: block; width: 100%; height: 100%; }
+.home .home-grid { padding-top: clamp(88px, 12vh, 128px); }
 
 /* Writing: the bars sit at the bottom of the page and run off its right edge. */
 .blog-page { display: flex; flex-direction: column; padding-bottom: 0; }
