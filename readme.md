@@ -16,7 +16,8 @@ Personal site: FastAPI and Jinja templates, no build step.
 - The full-screen home intro keeps the shared light/dark palette with IBM Plex Mono
   and Jersey 10 lettering. Compare the default rain at `/` to Downpour (`/?heads=tiny`),
   Woodcut (`/?heads=etch`) and FPV pilots (`/?heads=pilots`). Each preview loads just
-  its own style script before `rain.js`.
+  its own style script before `rain.js`. Freestyle (`/?heads=freestyle`) combines
+  denser, smaller Woodcut portraits with a choreographed yaw spin and Matty flip.
   `app/static/scripts/rain.js` runs the canvas animation, tracks
   the name for drone routing and the links for collisions, and pauses when the intro leaves the viewport.
   `quad.js` draws the micro FPV quad. `bartsim/portraits.py` interpolates three paintings

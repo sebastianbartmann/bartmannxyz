@@ -1,8 +1,10 @@
 /* Sepia relief print: the painting controls how much ink each cut leaves behind. */
 (() => {
+    const freestyle = new URLSearchParams(location.search).get("heads") === "freestyle";
     const sheets = new WeakMap();
     const ink = [67, 39, 26];
     const paper = [249, 226, 180];
+    const faceTone = freestyle ? .56 : .48;
     const clamp = value => Math.max(0, Math.min(1, value));
 
     function etch(image) {
@@ -33,7 +35,7 @@
                 // Keep some continuous tone under the broad cuts for eyes and beard detail.
                 const cut = clamp((density - groove + grain) * 7 + .5);
                 const face = clamp(1 - Math.abs(row - 79) / 42);
-                const coverage = density + (.76 - .48 * face) * (cut - density);
+                const coverage = density + (.76 - faceTone * face) * (cut - density);
                 for (let channel = 0; channel < 3; channel++) {
                     data[i + channel] = paper[channel] + coverage * (ink[channel] - paper[channel]);
                 }
@@ -47,11 +49,13 @@
 
     window.rainStyle = {
         layers: [
-            { head: 23, speed: .62, share: .42 },
-            { head: 30, speed: .82, share: .43 },
-            { head: 38, speed: 1, share: .15 },
+            { head: freestyle ? 19 : 23, speed: .62, share: .42 },
+            { head: freestyle ? 25 : 30, speed: .82, share: .43 },
+            { head: freestyle ? 32 : 38, speed: 1, share: .15 },
         ],
-        count: (width, height) => Math.min(50, Math.max(8, Math.round(width * height / 34000))),
+        count: freestyle
+            ? (width, height) => Math.min(72, Math.max(12, Math.round(width * height / 23500)))
+            : (width, height) => Math.min(50, Math.max(8, Math.round(width * height / 34000))),
         fall: 132,
         prepare: images => images.map(etch),
     };

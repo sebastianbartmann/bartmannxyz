@@ -47,6 +47,9 @@ ul.link-list { margin: 0; padding: 0; list-style: none; }
 .signature { margin: 0; text-align: center; font: 400 min(24vw, 20svh)/.76 Jersey, monospace; letter-spacing: 0; text-shadow: 0 .045em var(--ui-line-strong); }
 .signature span { display:block; }
 .flight-links { display: flex; gap: 14px; }
+@media (min-height: 481px) {
+  .flight.freestyle { gap: clamp(52px, 8svh, 84px); }
+}
 .flight-links a {
   display: grid; place-items: center; min-width: 112px; min-height: 48px; padding: 0 16px;
   font: 600 17px var(--font-sans); border: 2px solid currentColor; border-radius: 5px;

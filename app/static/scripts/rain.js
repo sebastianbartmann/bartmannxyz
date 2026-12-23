@@ -87,6 +87,13 @@
             rects.push({ el, left: r.left - origin.left - 10, top: r.top - origin.top - 12,
                 right: r.right - origin.left + 10, bottom: r.bottom - origin.top + 10 });
         }
+        if (window.flyFreestyle) {
+            headline = {
+                left: title.left - origin.left, right: title.right - origin.left,
+                top: title.top - origin.top, bottom: title.bottom - origin.top,
+                controlsTop: rects[0].top,
+            };
+        }
     };
 
     const spawn = (h) => {
@@ -207,6 +214,7 @@
 
     // Bank across the sky and dive beside the name when there's room.
     const fly = (dt) => {
+        if (window.flyFreestyle) return window.flyFreestyle(drone, dt, time, width, height, headline, motion);
         const card = headline;
         const sky = card.top / 2;
         const size = Math.min(154, width * 0.35, card.top * 0.92);
@@ -239,11 +247,13 @@
         time += dt;
         if (!rainingOnly) fly(dt);
         wind = motion.drift(time, 0);
+        // Only the downward component of prop wash pushes falling heads apart.
+        const wash = (drone.thrust ?? 1) * Math.max(0, Math.cos(drone.pitch ?? 0));
         for (const h of heads) {
             const layer = LAYERS[h.layer];
             if (h.state === "rain") {
                 h.vx = -motion.drift(time, h.phase * 0.35) * layer.speed * h.pace
-                    + 0.45 * motion.wash(h.x - drone.x, h.y - drone.y, drone.size);
+                    + 0.45 * wash * motion.wash(h.x - drone.x, h.y - drone.y, drone.size);
                 h.vy = (FALL + Math.sin(time * 0.43) * 12) * layer.speed * h.pace;
                 style?.velocity?.(h, time, width, height);
                 // The head leans the way it drifts, so the beard trails behind.
@@ -395,7 +405,7 @@
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         }
         ctx.globalAlpha = 1;
-        const quad = window.drawQuad(ctx, drone.x, drone.y, drone.size, drone.yaw, drone.bank, time, "paper");
+        const quad = window.drawQuad(ctx, drone.x, drone.y, drone.size, drone.yaw, drone.bank, time, "paper", drone.pitch);
         for (const h of heads) contact(h, quad);
         drawHits();
         // Keep the controls clear.
