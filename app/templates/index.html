@@ -6,6 +6,8 @@
 
 {% include 'partials/header.html' %}
 
+{% set previews = {'tiny': 'Downpour', 'etch': 'Woodcut', 'pilots': 'FPV pilots'} %}
+{% set heads = request.query_params.get('heads') %}
 <main id="main-content" class="home">
     <section class="flight">
         <div class="rain" data-rain aria-hidden="true"></div>
@@ -21,6 +23,10 @@
     <div id="about" class="page tool-page" tabindex="-1">
     {% include 'home/hero.html' %}
     <nav class="preview-styles" aria-label="Preview artwork">
+        <a href="/"{% if not heads %} aria-current="page"{% endif %}>Current</a>
+        {% for key, label in previews.items() %}
+        <a href="/?heads={{ key }}"{% if heads == key %} aria-current="page"{% endif %}>{{ label }}</a>
+        {% endfor %}
         <a href="/static/portraits.html">Portraits</a>
     </nav>
     </div>
@@ -29,6 +35,9 @@
 {% include 'partials/footer.html' %}
 
 <script src="/static/scripts/quad.js?v={{ static_version }}" defer></script>
+{% if heads in previews %}
+<script src="/static/scripts/{{ heads }}.js?v={{ static_version }}" defer></script>
+{% endif %}
 <script src="/static/scripts/rain.js?v={{ static_version }}" defer></script>
 
 {% endblock %}

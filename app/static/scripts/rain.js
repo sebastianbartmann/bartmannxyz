@@ -2,16 +2,17 @@
    The homepage animation runs for everyone (Sebastian's decision, 2026-11-15). */
 (() => {
     const original = new URLSearchParams(location.search).get("heads") === "original";
+    const style = window.rainStyle;
     const BEARDS = original ? [0, 1, 3, 5, 8] : ["clean", "full", "braids"];
     const OBSTACLES = ".flight-links, .descend";
     // Depth layers, far to near: head width in px, speed factor, opacity, share of all heads.
-    const LAYERS = [
+    const LAYERS = style?.layers ?? [
         { head: 20, speed: 0.6, share: 0.40 },
         { head: 29, speed: 0.8, share: 0.42 },
         { head: 38, speed: 1, share: 0.15 },
         { head: 58, speed: 1.1, share: 0.03 },
     ];
-    const FALL = 143;
+    const FALL = style?.fall ?? 143;
     const GUTTER = 6; // transparent border around each baked pose
     const SLIDE_CHANCE = 0.5; // share of the heads hitting a side edge that slide down it
     const HAIR = ["#3b2219", "#5a3324", "#7a4a35", "#9a6247"];
@@ -28,7 +29,7 @@
     let width = 0;
     let height = 0;
     let dpr = 1;
-    const portraits = BEARDS.map(stage => {
+    let portraits = BEARDS.map(stage => {
         const img = new Image();
         const file = original ? `beard-${stage}.png` : `turn-${stage}.webp`;
         img.src = `/static/images/bartmann/${file}${version}`;
@@ -125,7 +126,7 @@
         canvas.width = Math.round(width * dpr);
         canvas.height = Math.round(height * dpr);
         // More heads on larger screens.
-        const count = Math.min(58, Math.max(8, Math.round((width * height) / 31000)));
+        const count = style?.count(width, height) ?? Math.min(58, Math.max(8, Math.round((width * height) / 31000)));
         while (heads.length > count) heads.splice(Math.floor(Math.random() * heads.length), 1);
         while (heads.length < count) {
             const h = {
@@ -244,6 +245,7 @@
                 h.vx = -motion.drift(time, h.phase * 0.35) * layer.speed * h.pace
                     + 0.45 * motion.wash(h.x - drone.x, h.y - drone.y, drone.size);
                 h.vy = (FALL + Math.sin(time * 0.43) * 12) * layer.speed * h.pace;
+                style?.velocity?.(h, time, width, height);
                 // The head leans the way it drifts, so the beard trails behind.
                 const lean = Math.atan2(h.vx, h.vy) * .55 + Math.sin(time * 2.1 + h.phase) * .08;
                 h.angle += (lean - h.angle) * Math.min(1, 6 * dt);
@@ -315,7 +317,11 @@
         const alpha = mask(image);
         const cos = Math.cos(h.angle) / scale, sin = Math.sin(h.angle) / scale;
         const unit = drone.size / quad.width;
-        for (let i = 3; i < quad.data.length; i += 4) {
+        // Only scan rows within reach of this head, especially in the dense rain.
+        const radius = Math.max(h.length, LAYERS[h.layer].head) * 1.15;
+        const first = Math.max(0, Math.floor((dy - radius + drone.size / 2) / unit));
+        const end = Math.min(quad.height, Math.ceil((dy + radius + drone.size / 2) / unit));
+        for (let i = first * quad.width * 4 + 3; i < end * quad.width * 4; i += 4) {
             if (quad.data[i] < 160) continue;
             const pixel = i >> 2;
             const x = (pixel % quad.width + .5) * unit - drone.size / 2;
@@ -408,6 +414,7 @@
     const engine = WebAssembly.instantiateStreaming(fetch(`/static/scripts/bartsim.wasm${version}`));
     Promise.all([engine, document.fonts.ready, ...portraits.map(img => img.decode())]).then(([wasm]) => {
         motion = wasm.instance.exports;
+        if (style?.prepare) portraits = style.prepare(portraits);
         resize();
         readObstacles();
         // Start mid-shower: let the rain run unseen until it has crossed the whole page.
