@@ -6,8 +6,7 @@
 
 {% include 'partials/header.html' %}
 
-{% set font = request.query_params.get('font') %}
-<main id="main-content" class="home" data-font="{{ font if font in ['classic', 'pixel'] else 'mix' }}">
+<main id="main-content" class="home">
     <section class="flight">
         <div class="rain" data-rain aria-hidden="true"></div>
         <h1 class="signature" aria-label="Sebastian Bartmann"><span>Sebastian</span> <span>Bartmann</span></h1>
@@ -21,10 +20,7 @@
     </section>
     <div id="about" class="page tool-page" tabindex="-1">
     {% include 'home/hero.html' %}
-    <nav class="preview-styles" aria-label="Compare preview lettering">
-        {% for key, label in [('mix', 'Mixed'), ('pixel', 'Pixel'), ('classic', 'Classic')] %}
-        <a href="/?font={{ key }}">{{ label }}</a>
-        {% endfor %}
+    <nav class="preview-styles" aria-label="Preview artwork">
         <a href="/static/portraits.html">Portraits</a>
     </nav>
     </div>
@@ -32,7 +28,6 @@
 
 {% include 'partials/footer.html' %}
 
-<script src="/static/scripts/beard.js?v={{ static_version }}" defer></script>
 <script src="/static/scripts/quad.js?v={{ static_version }}" defer></script>
 <script src="/static/scripts/rain.js?v={{ static_version }}" defer></script>
 

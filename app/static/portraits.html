@@ -4,14 +4,14 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex">
-    <title>Portrait turntable · bartmann.xyz</title>
+    <title>Portrait proof sheet · bartmann.xyz</title>
     <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="/static/css/chrome.css">
     <script>
         const colorScheme = matchMedia('(prefers-color-scheme: dark)');
+        let theme;
+        try { theme = localStorage.getItem('theme'); } catch {}
         function applyTheme() {
-            let theme;
-            try { theme = localStorage.getItem('theme'); } catch {}
             document.documentElement.classList.toggle('dark', theme ? theme === 'dark' : colorScheme.matches);
         }
         applyTheme();
@@ -31,142 +31,141 @@
             font: 1rem/1.5 var(--font-sans);
         }
         :focus-visible { outline: 3px solid var(--ui-focus); outline-offset: 3px; }
-        .shell { width: min(940px, calc(100% - 32px)); margin-inline: auto; }
+        [hidden] { display: none !important; }
+        .shell { width: min(1060px, calc(100% - 32px)); margin-inline: auto; }
         .site-header .shell {
             display: flex;
-            align-items: center;
             justify-content: space-between;
+            align-items: center;
             gap: 12px;
-            min-height: 56px;
-        }
-        .review-label, .readout {
-            color: var(--ui-muted);
-            font: .75rem/1.5 var(--font-mono);
+            min-height: 60px;
         }
         main { padding-block: clamp(24px, 5vw, 52px); }
+        h1, h2, p, figure { margin: 0; }
         h1 {
-            margin: 0 0 18px;
+            margin: 2px 0 clamp(16px, 3vw, 28px);
             color: var(--ui-strong);
-            font: 400 clamp(2.85rem, 8vw, 5.25rem)/.95 Jersey, var(--font-display);
+            font: 400 clamp(2.6rem, 7vw, 5.2rem)/.95 Jersey, var(--font-display);
         }
-        .turntable {
+        h2 { color: var(--ui-strong); font: 600 1.15rem/1.15 var(--font-display); }
+        .meta {
+            color: var(--ui-muted);
+            font: .75rem/1.4 var(--font-mono);
+        }
+        .proof {
             display: grid;
-            grid-template-columns: minmax(0, 1fr) minmax(230px, .39fr);
-            gap: clamp(16px, 3vw, 28px);
+            grid-template: "plate detail" auto "plate sheet" 1fr / minmax(0, 1.3fr) minmax(0, 1fr);
+            gap: 16px clamp(16px, 3vw, 28px);
+            align-items: start;
         }
-        .viewer {
-            min-width: 0;
-            border: 1px solid var(--ui-line);
+        .plate {
+            grid-area: plate;
+            overflow: hidden;
+            border: 1px solid var(--ui-line-strong);
             border-radius: 6px;
             background: var(--ui-panel);
         }
         .stage {
             position: relative;
-            display: grid;
-            place-items: center;
-            height: clamp(330px, 56vw, 520px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
             overflow: hidden;
-            border-radius: 5px 5px 0 0;
-            background-image:
-                linear-gradient(var(--ui-line) 1px, transparent 1px),
-                linear-gradient(90deg, var(--ui-line) 1px, transparent 1px);
-            background-size: 24px 24px;
-            background-position: center;
-            cursor: grab;
-            touch-action: none;
+            min-height: min(440px, 110vw);
+            padding-block: 24px;
+            background: radial-gradient(circle, var(--ui-line) 1px, transparent 1px) center top / 18px 18px;
+            touch-action: pan-y pinch-zoom;
+        }
+        .stage::before {
+            content: '';
+            position: absolute;
+            inset: 12px;
+            border-block: 1px solid var(--ui-line-strong);
+            pointer-events: none;
+        }
+        .stage img {
+            position: relative;
+            flex: none;
+            width: min(512px, 145%);
+            height: auto;
             user-select: none;
         }
-        .stage:active { cursor: grabbing; }
-        .stage::before {
-            position: absolute;
-            inset: 14px;
-            background:
-                linear-gradient(var(--ui-accent), var(--ui-accent)) left top / 12px 1px,
-                linear-gradient(var(--ui-accent), var(--ui-accent)) left top / 1px 12px,
-                linear-gradient(var(--ui-accent), var(--ui-accent)) right top / 12px 1px,
-                linear-gradient(var(--ui-accent), var(--ui-accent)) right top / 1px 12px,
-                linear-gradient(var(--ui-accent), var(--ui-accent)) left bottom / 12px 1px,
-                linear-gradient(var(--ui-accent), var(--ui-accent)) left bottom / 1px 12px,
-                linear-gradient(var(--ui-accent), var(--ui-accent)) right bottom / 12px 1px,
-                linear-gradient(var(--ui-accent), var(--ui-accent)) right bottom / 1px 12px;
-            background-repeat: no-repeat;
-            content: '';
-            pointer-events: none;
+        figcaption {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            padding-inline: 12px;
+            border-top: 1px solid var(--ui-line);
         }
-        canvas { image-rendering: pixelated; }
-        .stage canvas {
-            display: block;
-            width: auto;
-            height: 94%;
-            max-width: 100%;
-            object-fit: contain;
-            pointer-events: none;
+        figcaption a {
+            display: inline-flex;
+            align-items: center;
+            min-height: 44px;
+            color: var(--ui-accent);
         }
-        .viewer-bar {
+        .detail {
+            grid-area: detail;
             display: flex;
             flex-wrap: wrap;
             align-items: center;
-            gap: 8px;
-            padding: 10px;
-            border-top: 1px solid var(--ui-line);
+            justify-content: space-between;
+            gap: 8px 12px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid var(--ui-line);
         }
+        .detail h2 { margin-top: 2px; font-size: clamp(1.45rem, 3vw, 2rem); }
+        .controls { display: flex; gap: 6px; }
         button {
             min-height: 44px;
-            padding: 0 12px;
+            padding-inline: 10px;
             border: 1px solid var(--ui-line-strong);
             border-radius: 4px;
             background: var(--ui-panel);
             color: var(--ui-strong);
-            font: 600 .9375rem var(--font-sans);
+            font: 600 .875rem var(--font-sans);
             cursor: pointer;
         }
-        button:not(:disabled):hover { background: var(--ui-hover); }
-        button:disabled { cursor: default; opacity: .6; }
-        #spin { min-width: 106px; }
-        .readout { margin-inline-start: auto; white-space: pre; }
-        fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
-        legend { margin-bottom: 8px; padding: 0; color: var(--ui-strong); font-weight: 600; }
-        .styles { display: grid; gap: 8px; }
-        .styles label { position: relative; min-width: 0; cursor: pointer; }
-        .styles input {
-            position: absolute;
-            width: 1px;
-            height: 1px;
-            opacity: 0;
+        button:hover { background: var(--ui-hover); }
+        .sheet { grid-area: sheet; }
+        .sheet h2 { margin-bottom: 8px; }
+        .looks {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
+            gap: 6px;
         }
-        .option {
+        .look {
+            position: relative;
             display: flex;
+            flex-direction: column;
             align-items: center;
-            gap: 10px;
-            min-height: 74px;
-            padding: 5px 12px;
-            border: 1px solid var(--ui-line-strong);
-            border-radius: 4px;
-            background: var(--ui-panel);
-            color: var(--ui-strong);
-            font-weight: 600;
+            gap: 4px;
+            padding: 6px 3px;
+            overflow: hidden;
+            text-align: center;
+            font-size: .75rem;
+            line-height: 1.15;
         }
-        .option canvas { display: block; width: 42px; height: 63px; object-fit: contain; }
-        .styles label:hover .option { background: var(--ui-hover); }
-        .styles input:checked + .option {
+        .look img { width: 58px; height: auto; }
+        .look .stamp { min-height: 84px; }
+        .look[aria-pressed="true"] {
             border-color: var(--ui-accent);
             background: var(--ui-tint);
             box-shadow: inset 0 0 0 1px var(--ui-accent);
         }
-        .styles input:focus-visible + .option { outline: 3px solid var(--ui-focus); outline-offset: 3px; }
-        .help { margin: 14px 0 0; color: var(--ui-muted); font-size: .875rem; }
-        #message {
-            position: absolute;
-            max-width: calc(100% - 48px);
-            margin: 0;
-            padding: 8px 12px;
-            background: var(--ui-panel);
+        .look[aria-pressed="true"] .meta { color: var(--ui-accent); }
+        .hint { margin-top: 10px; }
+        .rain {
+            margin-top: 18px;
+            padding-top: 12px;
+            border-top: 1px solid var(--ui-line);
         }
-        @media (max-width: 650px) {
-            .turntable { grid-template-columns: minmax(0, 1fr); }
-            .styles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-            .option { flex-direction: column; gap: 0; padding: 4px 4px 8px; }
-            .readout { font-size: .6875rem; }
+        .sizes { display: flex; flex-wrap: wrap; gap: 12px; }
+        .sample { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+        .sample img { display: block; height: auto; }
+        @media (max-width: 700px) {
+            .proof { grid-template: "detail" "plate" "sheet" / minmax(0, 1fr); }
+            .looks { grid-template-columns: repeat(auto-fit, minmax(78px, 1fr)); }
         }
     </style>
 </head>
@@ -174,172 +173,146 @@
     <header class="site-header">
         <div class="shell">
             <a class="brand-link" href="/">← bartmann.xyz</a>
-            <span class="review-label">BartSim model review</span>
+            <button type="button" id="theme" aria-pressed="false" hidden>Dark mode</button>
         </div>
     </header>
     <main class="shell">
-        <h1>Portrait turntable</h1>
-        <div class="turntable">
-            <section class="viewer" aria-label="Turntable">
-                <div class="stage" id="stage" role="group" aria-label="Rotate portrait" aria-describedby="hint">
-                    <canvas id="portrait" role="img" aria-label="Clean portrait"></canvas>
-                    <p id="message" role="status" hidden></p>
-                    <noscript>Enable JavaScript to view the portraits.</noscript>
+        <p class="meta">BARTSIM / 11 ORIGINAL PORTRAITS</p>
+        <h1>Portrait proof sheet</h1>
+        <div class="proof">
+            <section class="detail" aria-label="Selected look">
+                <div aria-live="polite" aria-atomic="true">
+                    <p class="meta" id="number">LOOK #03</p>
+                    <h2 id="name">Short beard</h2>
                 </div>
-                <div class="viewer-bar">
-                    <button id="front" type="button" disabled>Front view</button>
-                    <button id="spin" type="button" disabled>Start spin</button>
-                    <span class="readout" id="angles" aria-hidden="true">0° / 0°</span>
+                <div class="controls" hidden>
+                    <button type="button" id="previous">← Previous</button>
+                    <button type="button" id="next">Next →</button>
                 </div>
             </section>
-            <div>
-                <fieldset id="styles" disabled>
-                    <legend>Beard style</legend>
-                    <div class="styles">
-                        <label>
-                            <input type="radio" name="style" value="clean" checked>
-                            <span class="option"><canvas aria-hidden="true"></canvas>Clean</span>
-                        </label>
-                        <label>
-                            <input type="radio" name="style" value="full">
-                            <span class="option"><canvas aria-hidden="true"></canvas>Full</span>
-                        </label>
-                        <label>
-                            <input type="radio" name="style" value="viking">
-                            <span class="option"><canvas aria-hidden="true"></canvas>Viking</span>
-                        </label>
+            <figure class="plate">
+                <div class="stage" id="stage">
+                    <img id="portrait" src="/static/images/bartmann/beard-3.png" width="512" height="392" alt="Bartmann with a short beard" draggable="false">
+                </div>
+                <figcaption class="meta">
+                    <span id="dimensions">512 × 392 px</span>
+                    <a id="original" href="/static/images/bartmann/beard-3.png">Open original PNG ↗</a>
+                </figcaption>
+            </figure>
+            <section class="sheet" aria-labelledby="looks-heading">
+                <h2 id="looks-heading">All looks</h2>
+                <div class="looks" id="looks"></div>
+                <p class="meta hint" id="hint" hidden>Use ← / → keys, or swipe the portrait.</p>
+                <noscript><p>Enable JavaScript to browse all 11 looks.</p></noscript>
+                <div class="rain" hidden>
+                    <h2>At rain size</h2>
+                    <div class="sizes">
+                        <div class="sample"><span class="meta">27 px</span><img src="/static/images/bartmann/beard-3.png" width="53" alt=""></div>
+                        <div class="sample"><span class="meta">41 px</span><img src="/static/images/bartmann/beard-3.png" width="81" alt=""></div>
+                        <div class="sample"><span class="meta">58 px</span><img src="/static/images/bartmann/beard-3.png" width="114" alt=""></div>
                     </div>
-                </fieldset>
-                <p class="help" id="hint">Drag the portrait or focus it and use the arrow keys to turn and tilt.</p>
-            </div>
+                </div>
+            </section>
         </div>
     </main>
-    <script src="/static/scripts/beard.js"></script>
     <script>
-        (() => {
-            const stage = document.querySelector('#stage');
-            const portrait = document.querySelector('#portrait');
-            const styles = document.querySelector('#styles');
-            const front = document.querySelector('#front');
-            const spin = document.querySelector('#spin');
-            const angles = document.querySelector('#angles');
-            const motion = matchMedia('(prefers-reduced-motion: reduce)');
-            const turn = 2 * Math.PI;
-            const maxPitch = Math.PI / 3;
-            let style = 'clean';
-            let yaw = 0;
-            let pitch = 0;
-            let spinning = false;
-            let drag = null;
-            let frame = null;
-            let lastTime = null;
+        const themeButton = document.querySelector('#theme');
+        function updateThemeButton() {
+            themeButton.setAttribute('aria-pressed', document.documentElement.classList.contains('dark'));
+        }
+        themeButton.addEventListener('click', () => {
+            theme = document.documentElement.classList.contains('dark') ? 'light' : 'dark';
+            try { localStorage.setItem('theme', theme); } catch {}
+            applyTheme();
+            updateThemeButton();
+        });
+        colorScheme.addEventListener('change', updateThemeButton);
+        updateThemeButton();
+        themeButton.hidden = false;
 
-            if (typeof window.voxelHead !== 'function') {
-                const message = document.querySelector('#message');
-                message.textContent = 'The portrait renderer could not load.';
-                message.hidden = false;
-                return;
-            }
+        const looks = [
+            ['Clean shave', 356],
+            ['Stubble', 356],
+            ['Heavy stubble', 358],
+            ['Short beard', 392],
+            ['Curled moustache', 432],
+            ['Pointed beard', 530],
+            ['Long beard', 632],
+            ['Full waves', 740],
+            ['Three braids', 740],
+            ['Wildflowers', 738],
+            ['String lights', 735],
+        ];
+        const path = index => `/static/images/bartmann/beard-${index}.png`;
+        const label = index => `#${String(index).padStart(2, '0')}`;
+        const grid = document.querySelector('#looks');
+        const portrait = document.querySelector('#portrait');
+        const number = document.querySelector('#number');
+        const name = document.querySelector('#name');
+        const dimensions = document.querySelector('#dimensions');
+        const original = document.querySelector('#original');
+        const samples = document.querySelectorAll('.sample img');
+        let selected = 3;
 
-            function draw(canvas, source, variant) {
-                if (canvas.width !== source.width || canvas.height !== source.height) {
-                    canvas.width = source.width;
-                    canvas.height = source.height;
-                }
-                const context = canvas.getContext('2d');
-                context.clearRect(0, 0, canvas.width, canvas.height);
-                // The shared sprite reserves space for the long braids below the chin.
-                const offset = { clean: 23, full: 16, viking: 2 }[variant];
-                context.drawImage(source, 0, offset);
-            }
+        const buttons = looks.map(([title], index) => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'look';
+            button.innerHTML = `<span class="meta">${label(index)}</span>
+                <span class="stamp"><img src="${path(index)}" alt=""></span><span>${title}</span>`;
+            button.setAttribute('aria-pressed', 'false');
+            button.addEventListener('click', () => select(index));
+            grid.append(button);
+            return button;
+        });
 
-            function move(turnBy, tiltBy) {
-                yaw = (yaw + turnBy) % turn;
-                pitch = Math.max(-maxPitch, Math.min(maxPitch, pitch + tiltBy));
-            }
-
-            function queueFrame() {
-                if (frame === null) frame = requestAnimationFrame(render);
-            }
-
-            function render(time) {
-                frame = null;
-                if (spinning) {
-                    if (lastTime !== null) move(Math.min(time - lastTime, 50) * .00055, 0);
-                    lastTime = time;
-                    queueFrame();
-                }
-                draw(portrait, window.voxelHead(style, yaw, pitch), style);
-                const degrees = radians => Math.round(radians * 180 / Math.PI);
-                const heading = (degrees(yaw) + 360) % 360;
-                angles.textContent = `${heading}° / ${degrees(pitch)}°`;
-            }
-
-            function setSpin(active) {
-                spinning = active;
-                lastTime = null;
-                spin.textContent = active ? 'Pause spin' : 'Start spin';
-                if (active) queueFrame();
-            }
-
-            styles.querySelectorAll('label').forEach(label => {
-                const variant = label.querySelector('input').value;
-                draw(label.querySelector('canvas'), window.voxelHead(variant, 0, 0), variant);
+        function select(index) {
+            const [title, height] = looks[index];
+            const source = path(index);
+            buttons[selected].setAttribute('aria-pressed', 'false');
+            buttons[index].setAttribute('aria-pressed', 'true');
+            selected = index;
+            portrait.height = height;
+            portrait.src = source;
+            portrait.alt = `Bartmann portrait: ${title}`;
+            number.textContent = `LOOK ${label(index)}`;
+            name.textContent = title;
+            dimensions.textContent = `512 × ${height} px`;
+            original.href = source;
+            samples.forEach(img => {
+                img.height = Math.round(img.width * height / 512);
+                img.src = source;
             });
-            styles.addEventListener('change', event => {
-                style = event.target.value;
-                portrait.setAttribute('aria-label', `${style[0].toUpperCase()}${style.slice(1)} portrait`);
-                queueFrame();
-            });
-            spin.addEventListener('click', () => setSpin(!spinning));
-            front.addEventListener('click', () => {
-                setSpin(false);
-                yaw = 0;
-                pitch = 0;
-                queueFrame();
-            });
-            motion.addEventListener('change', event => {
-                if (event.matches) setSpin(false);
-            });
-            stage.addEventListener('pointerdown', event => {
-                if (drag || event.button !== 0) return;
-                drag = { id: event.pointerId, x: event.clientX, y: event.clientY };
-                stage.setPointerCapture(event.pointerId);
-                setSpin(false);
-            });
-            stage.addEventListener('pointermove', event => {
-                if (event.pointerId !== drag?.id) return;
-                const sensitivity = turn / stage.clientWidth;
-                move((event.clientX - drag.x) * sensitivity, (event.clientY - drag.y) * sensitivity);
-                drag.x = event.clientX;
-                drag.y = event.clientY;
-                queueFrame();
-            });
-            for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
-                stage.addEventListener(type, event => {
-                    if (event.pointerId === drag?.id) drag = null;
-                });
-            }
-            const arrows = {
-                ArrowLeft: [-1, 0],
-                ArrowRight: [1, 0],
-                ArrowUp: [0, 1],
-                ArrowDown: [0, -1],
-            };
-            stage.addEventListener('keydown', event => {
-                if (!Object.hasOwn(arrows, event.key)) return;
-                event.preventDefault();
-                setSpin(false);
-                const [horizontal, vertical] = arrows[event.key];
-                move(horizontal * Math.PI / 18, vertical * Math.PI / 18);
-                queueFrame();
-            });
+        }
 
-            stage.tabIndex = 0;
-            styles.disabled = front.disabled = spin.disabled = false;
-            setSpin(!motion.matches);
-            queueFrame();
-        })();
+        function step(direction) {
+            select((selected + direction + looks.length) % looks.length);
+        }
+        document.querySelector('#previous').addEventListener('click', () => step(-1));
+        document.querySelector('#next').addEventListener('click', () => step(1));
+        document.addEventListener('keydown', event => {
+            if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+            if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+            event.preventDefault();
+            step(event.key === 'ArrowLeft' ? -1 : 1);
+        });
+
+        const stage = document.querySelector('#stage');
+        let touchStart;
+        stage.addEventListener('pointerdown', event => {
+            if (event.pointerType === 'touch' && event.isPrimary) touchStart = event;
+        });
+        stage.addEventListener('pointercancel', () => { touchStart = undefined; });
+        stage.addEventListener('pointerup', event => {
+            if (touchStart?.pointerId !== event.pointerId) return;
+            const dx = event.clientX - touchStart.clientX;
+            const dy = event.clientY - touchStart.clientY;
+            touchStart = undefined;
+            if (Math.abs(dx) >= 40 && Math.abs(dx) > Math.abs(dy)) step(dx < 0 ? 1 : -1);
+        });
+
+        select(selected);
+        document.querySelectorAll('.controls, .rain, #hint').forEach(element => { element.hidden = false; });
     </script>
 </body>
 </html>
