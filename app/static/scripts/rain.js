@@ -3,7 +3,7 @@
 (() => {
     const original = new URLSearchParams(location.search).get("heads") === "original";
     const style = window.rainStyle;
-    const BEARDS = original ? [0, 1, 3, 5, 8] : ["clean", "full", "braids"];
+    const BEARDS = original ? [3, 5, 6, 7, 8] : ["full", "long", "braids"];
     const OBSTACLES = ".flight-links, .descend";
     // Depth layers, far to near: head width in px, speed factor, opacity, share of all heads.
     const LAYERS = style?.layers ?? [
